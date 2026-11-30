@@ -11,7 +11,7 @@ async function main() {
   if (!uri) throw new Error("MONGODB_URI not set");
 
   console.log("Connecting to MongoDB...");
-  await mongoose.connect(uri, { dbName: "ablimo-db" });
+  await mongoose.connect(uri, { dbName: "ABLimo" });
   console.log("Connected to MongoDB!");
 
   const enSections = buildRiyadhCitySections({

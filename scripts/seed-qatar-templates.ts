@@ -4,24 +4,19 @@ import { getDictionary } from "../src/app/[lang]/dictionaries";
 import { buildCityTemplate } from "../src/components/section-library/presets/city-presets";
 
 function resolveUri(): string {
-  let uri = process.env.MONGO_URI || process.env.MONGODB_URI || "";
+  const uri = process.env.MONGO_URI || process.env.MONGODB_URI || "";
   if (!uri) throw new Error("MONGO_URI / MONGODB_URI not set in environment");
-  if (!uri.includes("/ablimo-db")) {
-    const base = uri.split("?")[0].replace(/\/+$/, "");
-    const params = uri.includes("?") ? "?" + uri.split("?")[1] : "";
-    uri = `${base}/ablimo-db${params}`;
-  }
   return uri;
 }
 
 async function main() {
   const uri = resolveUri();
   console.log("Connecting to MongoDB...");
-  await mongoose.connect(uri, { dbName: "ablimo-db" });
+  await mongoose.connect(uri, { dbName: "ABLimo" });
   const db = mongoose.connection.db;
   if (!db) throw new Error("Database connection not established");
 
-  console.log("Connected successfully to ablimo-db.");
+  console.log("Connected successfully to ABLimo.");
   const now = new Date();
   const allLocales = ["en-US", "en-GB", "ar"] as const;
 

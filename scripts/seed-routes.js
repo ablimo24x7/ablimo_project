@@ -37,13 +37,9 @@ function pairKey(a, b) {
 }
 
 (async () => {
-  let uri = process.env.MONGO_URI || process.env.MONGODB_URI || "";
-  if (!uri.includes("/ablimo-db")) {
-    const base = uri.split("?")[0].replace(/\/+$/, "");
-    const params = uri.includes("?") ? "?" + uri.split("?")[1] : "";
-    uri = `${base}/ablimo-db${params}`;
-  }
-  await mongoose.connect(uri, { dbName: "ablimo-db" });
+  const uri = process.env.MONGO_URI || process.env.MONGODB_URI || "";
+  if (!uri) throw new Error("MONGO_URI / MONGODB_URI not set in environment");
+  await mongoose.connect(uri, { dbName: "ABLimo" });
   const db = mongoose.connection.db;
   const col = db.collection("locationroutes");
   let added = 0;

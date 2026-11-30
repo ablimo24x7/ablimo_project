@@ -12,7 +12,7 @@ async function main() {
   if (!uri) throw new Error("MONGODB_URI is not set in environment or .env.local");
 
   console.log("Connecting to MongoDB Atlas...");
-  await mongoose.connect(uri, { dbName: "ablimo-db" });
+  await mongoose.connect(uri, { dbName: "ABLimo" });
   console.log("Connected successfully!");
 
   // Clean up any test dummy templates like bahrain/xyz

@@ -4,11 +4,7 @@ import fs from "fs";
 
 async function dumpServices() {
   const uri = process.env.MONGO_URI || process.env.MONGODB_URI || "";
-  const dbUri = uri.includes("/ablimo-db")
-    ? uri
-    : uri.split("?")[0].replace(/\/+$/, "") + "/ablimo-db" + (uri.includes("?") ? "?" + uri.split("?")[1] : "");
-
-  await mongoose.connect(dbUri);
+  await mongoose.connect(uri, { dbName: "ABLimo" });
   const db = mongoose.connection.db;
 
   const slugs = [

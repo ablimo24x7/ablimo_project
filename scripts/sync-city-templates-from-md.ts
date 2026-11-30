@@ -113,19 +113,13 @@ function mdFileFor(countrySlug: string, citySlug: string): string | null {
 }
 
 function resolveUri(): string {
-  let uri = process.env.MONGO_URI || process.env.MONGODB_URI || "";
-  if (!uri.includes("/ablimo-db")) {
-    const base = uri.split("?")[0].replace(/\/+$/, "");
-    const params = uri.includes("?") ? "?" + uri.split("?")[1] : "";
-    uri = `${base}/ablimo-db${params}`;
-  }
-  return uri;
+  return process.env.MONGO_URI || process.env.MONGODB_URI || "";
 }
 
 async function main() {
   const uri = resolveUri();
   if (!uri) throw new Error("MONGO_URI / MONGODB_URI not set");
-  await mongoose.connect(uri, { dbName: "ablimo-db" });
+  await mongoose.connect(uri, { dbName: "ABLimo" });
   const db = mongoose.connection.db!;
   const tplCol = db.collection("locationpagetemplates");
   const countryCol = db.collection("countries");

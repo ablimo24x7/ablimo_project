@@ -16,12 +16,6 @@ if (!MONGODB_URI) {
   throw new Error("MONGODB_URI or MONGO_URI must be set in the environment or .env.local");
 }
 
-const DB_URI = MONGODB_URI.includes("/ablimo-db")
-  ? MONGODB_URI
-  : `${MONGODB_URI.split("?")[0].replace(/\/+$/, "")}/ablimo-db${
-      MONGODB_URI.includes("?") ? "?" + MONGODB_URI.split("?")[1] : ""
-    }`;
-
 // Helper to generate consistent IDs
 function genId(prefix = "sec") {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
@@ -766,8 +760,8 @@ const legacyFaqs = [
 // ── Main Update Execution ───────────────────────────────────────────
 
 async function run() {
-  console.log("Connecting to MongoDB:", DB_URI.replace(/:[^:@]+@/, ":****@"));
-  await mongoose.connect(DB_URI);
+  console.log("Connecting to MongoDB:", MONGODB_URI.replace(/:[^:@]+@/, ":****@"));
+  await mongoose.connect(MONGODB_URI, { dbName: "ABLimo" });
   console.log("Connected successfully.");
 
   const collection = mongoose.connection.collection("services");

@@ -138,17 +138,11 @@ async function main() {
     throw new Error("MONGODB_URI is not set in environment or .env.local");
   }
 
-  const dbUri = uri
-    ? uri.includes("/ablimo-db")
-      ? uri
-      : uri.split("?")[0].replace(/\/+$/, "") + "/ablimo-db" + (uri.includes("?") ? "?" + uri.split("?")[1] : "")
-    : "";
-
   let db: mongoose.mongo.Db | null = null;
 
   if (!dryRun) {
     console.log("Connecting to MongoDB Atlas...");
-    await mongoose.connect(dbUri);
+    await mongoose.connect(uri!, { dbName: "ABLimo" });
     db = mongoose.connection.db!;
     console.log("Connected successfully!\n");
   }

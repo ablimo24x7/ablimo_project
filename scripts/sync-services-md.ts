@@ -946,17 +946,10 @@ function mapFile(file: string): string | null {
 // ── Main ─────────────────────────────────────────────────────────────────────
 
 async function connect(): Promise<Db> {
-  let uri = process.env.MONGO_URI || process.env.MONGODB_URI || "";
+  const uri = process.env.MONGO_URI || process.env.MONGODB_URI || "";
   if (!uri) throw new Error("MONGO_URI / MONGODB_URI not set");
-  if (!uri.includes("/ablimo-db")) {
-    const [base, query] = uri.split("?");
-    uri =
-      base.replace(/\/+$/, "") +
-      "/ablimo-db" +
-      (query ? `?${query}` : "");
-  }
   const client = await MongoClient.connect(uri);
-  return client.db("ablimo-db");
+  return client.db("ABLimo");
 }
 
 async function main() {

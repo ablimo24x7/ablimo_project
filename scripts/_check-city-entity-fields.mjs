@@ -5,16 +5,10 @@ import "dotenv/config";
 import mongoose from "mongoose";
 
 function resolveUri() {
-  let uri = process.env.MONGO_URI || process.env.MONGODB_URI || "";
-  if (!uri.includes("/ablimo-db")) {
-    const base = uri.split("?")[0].replace(/\/+$/, "");
-    const params = uri.includes("?") ? "?" + uri.split("?")[1] : "";
-    uri = `${base}/ablimo-db${params}`;
-  }
-  return uri;
+  return process.env.MONGO_URI || process.env.MONGODB_URI || "";
 }
 
-await mongoose.connect(resolveUri(), { dbName: "ablimo-db" });
+await mongoose.connect(resolveUri(), { dbName: "ABLimo" });
 const db = mongoose.connection.db;
 
 const countries = await db.collection("countries").find({}).toArray();

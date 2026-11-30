@@ -588,14 +588,14 @@ async function main() {
     throw new Error("MONGODB_URI or MONGO_URI must be set in the environment, .env.local, or .env");
   }
   try {
-    await mongoose.connect(mongoUri);
+    await mongoose.connect(mongoUri, { dbName: "ABLimo" });
   } catch (err: any) {
     if (err?.code === "ECONNREFUSED" || /querySrv/i.test(err?.message || "")) {
       // Local DNS can't answer SRV queries — retry via public DNS
       console.log("SRV lookup failed, retrying with public DNS...");
       const dns = await import("dns");
       dns.setServers(["8.8.8.8", "1.1.1.1"]);
-      await mongoose.connect(mongoUri);
+      await mongoose.connect(mongoUri, { dbName: "ABLimo" });
     } else {
       throw err;
     }

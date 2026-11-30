@@ -8,7 +8,7 @@ import { LocationPageTemplate } from "../src/lib/models/LocationPageTemplate";
 async function main() {
   const uri = process.env.MONGODB_URI || process.env.MONGO_URI;
   if (!uri) throw new Error("No MONGODB_URI");
-  await mongoose.connect(uri, { dbName: "ablimo-db" });
+  await mongoose.connect(uri, { dbName: "ABLimo" });
 
   console.log("=== COUNTRIES & CITIES IN DB ===");
   const locs = await Country.find({}).lean();

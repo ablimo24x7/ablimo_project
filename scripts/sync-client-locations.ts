@@ -8,19 +8,13 @@ import { buildCountryTemplate } from "@/components/section-library/presets/count
 import { buildCityTemplate } from "@/components/section-library/presets/city-presets";
 
 function resolveUri(): string {
-  let uri = process.env.MONGO_URI || process.env.MONGODB_URI || "";
-  if (!uri.includes("/ablimo-db")) {
-    const base = uri.split("?")[0].replace(/\/+$/, "");
-    const params = uri.includes("?") ? "?" + uri.split("?")[1] : "";
-    uri = `${base}/ablimo-db${params}`;
-  }
-  return uri;
+  return process.env.MONGO_URI || process.env.MONGODB_URI || "";
 }
 
 async function main() {
   const uri = resolveUri();
   if (!uri) throw new Error("MONGO_URI / MONGODB_URI not set in environment");
-  await mongoose.connect(uri, { dbName: "ablimo-db" });
+  await mongoose.connect(uri, { dbName: "ABLimo" });
   const db = mongoose.connection.db;
   if (!db) throw new Error("MongoDB connection db unavailable");
 

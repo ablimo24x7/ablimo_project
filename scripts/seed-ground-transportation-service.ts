@@ -14,7 +14,7 @@ async function main() {
 
   console.log("Connecting to MongoDB...");
   await mongoose.connect(uri, {
-    dbName: "ablimo-db",
+    dbName: "ABLimo",
   });
   console.log("Connected to MongoDB!");
 

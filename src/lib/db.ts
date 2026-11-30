@@ -59,7 +59,7 @@ declare global {
 const cached: Cached = global._mongoose ?? { conn: null, promise: null };
 global._mongoose = cached;
 
-const DB_NAME = "ablimo-db";
+const DB_NAME = "ABLimo";
 
 export async function connectDB() {
   await ensureResolvableSrv();
@@ -72,14 +72,8 @@ export async function connectDB() {
   if (cached.conn) return cached.conn;
 
   if (!cached.promise) {
-    let uri = MONGO_URI;
-    if (!uri.includes("/ablimo-db")) {
-      const base = uri.split("?")[0].replace(/\/+$/, "");
-      const params = uri.includes("?") ? "?" + uri.split("?")[1] : "";
-      uri = `${base}/${DB_NAME}${params}`;
-    }
-
-    cached.promise = mongoose.connect(uri, {
+    cached.promise = mongoose.connect(MONGO_URI, {
+      dbName: DB_NAME,
       bufferCommands: false,
     });
   }

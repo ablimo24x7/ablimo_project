@@ -7,13 +7,8 @@ dotenv.config({ path: path.resolve(process.cwd(), ".env.local") });
 dotenv.config({ path: path.resolve(process.cwd(), ".env") });
 
 const dataDirectory = path.resolve(process.cwd(), "src/data/ablimo-db");
+const databaseName = "ABLimo";
 const dryRun = process.argv.includes("--dry-run");
-
-function getDatabaseName(uri) {
-  const parsed = new URL(uri);
-  const databaseName = decodeURIComponent(parsed.pathname.replace(/^\/+/, ""));
-  return databaseName || "ablimo-db";
-}
 
 async function loadCollections() {
   const files = (await fs.readdir(dataDirectory))
@@ -76,7 +71,6 @@ async function main() {
     return;
   }
 
-  const databaseName = getDatabaseName(uri);
   await mongoose.connect(uri, { dbName: databaseName, bufferCommands: false });
 
   try {

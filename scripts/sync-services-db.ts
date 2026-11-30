@@ -13,12 +13,8 @@ async function syncServices() {
   if (!uri) {
     throw new Error("MONGO_URI or MONGODB_URI must be set in the environment or .env");
   }
-  const dbUri = uri.includes("/ablimo-db")
-    ? uri
-    : uri.split("?")[0].replace(/\/+$/, "") + "/ablimo-db" + (uri.includes("?") ? "?" + uri.split("?")[1] : "");
-
   console.log("Connecting to MongoDB Atlas...");
-  await mongoose.connect(dbUri);
+  await mongoose.connect(uri, { dbName: "ABLimo" });
   const db = mongoose.connection.db;
   if (!db) {
     throw new Error("Failed to get MongoDB database instance.");
