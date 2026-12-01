@@ -11,7 +11,7 @@
  *   npx tsx scripts/sync-services-md.ts --write --only=riyadh
  */
 import dotenv from "dotenv";
-dotenv.config({ path: ".env.local" });
+dotenv.config({ path: ".env" });
 
 import fs from "node:fs";
 import path from "node:path";

@@ -8,10 +8,14 @@
  * tourism-transportation.
  *
  * Usage: npx tsx scripts/seed-country-services.ts [--dry-run]
+ * Connects to the ABLimo database selected by src/lib/db.ts.
  */
-import "dotenv/config";
+import dotenv from "dotenv";
+import path from "path";
 import { connectDB } from "../src/lib/db";
 import { Article } from "../src/lib/models/Article";
+
+dotenv.config({ path: path.resolve(process.cwd(), ".env") });
 
 type CountryMeta = {
   slug: "saudi-arabia" | "uae" | "qatar" | "bahrain" | "kuwait" | "oman";

@@ -34,9 +34,7 @@ import { toSlug } from "@/lib/slug";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   buildArabicSections,
-  collectSectionTextPaths,
-  getPathValue,
-  sectionPath,
+  mergeArabicSectionOverrides,
   type TranslationMap,
 } from "@/lib/arabic-content";
 
@@ -283,36 +281,12 @@ export function PostEditor({ initialData, initialBlogType = "country", mode = "c
    */
   const handleArabicSectionsChange = React.useCallback(
     (next: SectionUnion[]) => {
-      const previousArabic = arabicSections as unknown as Array<{ id?: string }>;
-      const english = form.sections as unknown as Array<{ id?: string }>;
-      const nextMap: TranslationMap = { ...arMap };
-
-      next.forEach((section) => {
-        const id = typeof section?.id === "string" ? section.id : "";
-        if (!id) return;
-        const previousSection = previousArabic.find((s) => s?.id === id);
-        const englishSection = english.find((s) => s?.id === id);
-
-        collectSectionTextPaths(section).forEach((relative) => {
-          const nextValue = getPathValue(section, relative);
-          const previousValue = previousSection
-            ? getPathValue(previousSection, relative)
-            : undefined;
-          const baseline =
-            previousValue !== undefined
-              ? previousValue
-              : getPathValue(englishSection, relative);
-          if (nextValue === baseline) return;
-
-          const path = sectionPath(id, relative);
-          if (typeof nextValue === "string" && nextValue.trim()) {
-            nextMap[path] = nextValue;
-          } else {
-            delete nextMap[path];
-          }
-        });
-      });
-
+      const nextMap = mergeArabicSectionOverrides(
+        arabicSections,
+        form.sections,
+        next,
+        arMap
+      );
       setTranslations((prev) => ({ ...prev, ar: nextMap }));
     },
     [arabicSections, form.sections, arMap, setTranslations]

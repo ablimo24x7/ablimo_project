@@ -1,15 +1,15 @@
 import * as dotenv from "dotenv";
 import * as path from "path";
-dotenv.config({ path: path.resolve(process.cwd(), ".env.local") });
+dotenv.config({ path: path.resolve(process.cwd(), ".env") });
 
 import mongoose from "mongoose";
 import { Service } from "../src/lib/models/Service";
 import { groundTransportationTemplate } from "../src/components/services/Templates/Services/section-defaults";
 
 async function main() {
-  const uri = process.env.MONGODB_URI;
+  const uri = process.env.MONGO_URI || process.env.MONGODB_URI;
   if (!uri) {
-    throw new Error("MONGODB_URI not found in environment");
+    throw new Error("MONGO_URI or MONGODB_URI is not set in .env");
   }
 
   console.log("Connecting to MongoDB...");

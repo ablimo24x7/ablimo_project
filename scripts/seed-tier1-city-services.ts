@@ -16,7 +16,6 @@ import mongoose from "mongoose";
 import fs from "fs";
 import path from "path";
 
-dotenv.config({ path: path.resolve(process.cwd(), ".env.local") });
 dotenv.config({ path: path.resolve(process.cwd(), ".env") });
 
 // ── Config ───────────────────────────────────────────────────────
@@ -583,9 +582,9 @@ async function main() {
 
   // 3. Connect to MongoDB
   console.log("Connecting to MongoDB...");
-  const mongoUri = process.env.MONGODB_URI || process.env.MONGO_URI;
+  const mongoUri = process.env.MONGO_URI || process.env.MONGODB_URI;
   if (!mongoUri) {
-    throw new Error("MONGODB_URI or MONGO_URI must be set in the environment, .env.local, or .env");
+    throw new Error("MONGO_URI or MONGODB_URI must be set in .env");
   }
   try {
     await mongoose.connect(mongoUri, { dbName: "ABLimo" });

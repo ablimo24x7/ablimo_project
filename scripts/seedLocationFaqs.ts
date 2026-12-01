@@ -9,8 +9,6 @@
 import dotenv from "dotenv";
 import path from "path";
 
-// Load .env.local first (overrides .env)
-dotenv.config({ path: path.resolve(__dirname, "../.env.local") });
 dotenv.config({ path: path.resolve(__dirname, "../.env") });
 
 import { connectDB } from "../src/lib/db";

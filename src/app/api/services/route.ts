@@ -6,6 +6,7 @@ import { parseJsonBody } from "@/lib/api/errors";
 import { ServiceCreateSchema, ServiceListQuerySchema } from "@/lib/validations/service";
 import { isDatabaseEnabled, seedServicesIfEmpty } from "@/lib/services";
 import { toSlug } from "@/lib/slug";
+import { buildServiceTranslations } from "@/lib/service-translation";
 
 export async function GET(req: NextRequest) {
   const enabled = isDatabaseEnabled();
@@ -112,7 +113,17 @@ export async function POST(req: NextRequest) {
 
   try {
     const rawPageSections = Array.isArray(body.pageSections) ? body.pageSections : [];
-    const { pageSections: _, ...createData } = { ...data, slug, order: typeof data.order === "number" ? data.order : await Service.countDocuments() };
+    const translations = await buildServiceTranslations(
+      { ...data, pageSections: rawPageSections },
+      data.translations?.ar
+    );
+    const createData = {
+      ...data,
+      slug,
+      translations,
+      order: typeof data.order === "number" ? data.order : await Service.countDocuments(),
+    };
+    Reflect.deleteProperty(createData, "pageSections");
     const doc = await Service.create(createData);
     // Bypass Mongoose entirely — Mixed type fields are silently dropped by create()
     if (rawPageSections.length > 0) {

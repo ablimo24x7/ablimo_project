@@ -1,7 +1,7 @@
 /**
- * Arabic content plumbing for the dashboard post editor.
+ * Arabic content plumbing for dashboard-managed editorial content.
  *
- * An article keeps one document. Arabic lives beside the English content in
+ * A managed record keeps one document. Arabic lives beside the English content in
  * `translations`, keyed by a flat "content path" so a single map can address
  * the editor fields (`title`), the FAQ list (`faq.0.q`) and every text node
  * inside a template section (`section.<sectionId>.content.title`).
@@ -36,11 +36,19 @@ export const SECTION_PATH_PREFIX = "section";
  */
 const TRANSLATABLE_KEYS = new Set([
   "alt",
+  "a",
   "badge",
+  "breadcrumb",
   "caption",
+  "cardsDesc",
+  "cardsHeading",
   "category",
   "cityToCityLabel",
   "content",
+  "ctaDesc",
+  "ctaLabel",
+  "ctaTitle",
+  "desc",
   "description",
   "eyebrow",
   "fromLabel",
@@ -51,8 +59,11 @@ const TRANSLATABLE_KEYS = new Set([
   "imageAlt",
   "label",
   "mediaTitle",
+  "metaDescription",
+  "metaTitle",
   "message",
   "paragraph",
+  "q",
   "question",
   "answer",
   "rootLabel",
@@ -61,6 +72,8 @@ const TRANSLATABLE_KEYS = new Set([
   "successMessage",
   "successTitle",
   "submitLabel",
+  "tag",
+  "text",
   "title",
   "titleAfter",
   "titleHighlight",
@@ -191,10 +204,13 @@ export function collectTextPaths(
         const childPath = path ? `${path}.${key}` : key;
         const childTranslatable =
           translatable || TRANSLATABLE_CONTAINERS.has(key);
+        const isStyleTextToken =
+          key === "text" && /(?:^|\.)(?:style|appearance|settings)\./.test(childPath);
         if (typeof child === "string") {
           if (
             (TRANSLATABLE_KEYS.has(key) || translatable) &&
-            !isUrlLike(child)
+            !isUrlLike(child) &&
+            !isStyleTextToken
           ) {
             out.push(childPath);
           }
@@ -256,6 +272,48 @@ export function collectArticleTextPaths(article: AnyArticle | null | undefined):
   });
 
   return paths;
+}
+
+/** All translatable paths in a service record, using stable section IDs. */
+export function collectServiceTextPaths(service: object | null | undefined): string[] {
+  if (!service) return [];
+  const source = service as AnyArticle;
+  const fields = { ...source };
+  delete fields.pageSections;
+  delete fields.translations;
+  const paths = collectTextPaths(fields);
+  const sections = Array.isArray(source.pageSections) ? source.pageSections : [];
+
+  sections.forEach((section) => {
+    const id =
+      typeof (section as { id?: unknown })?.id === "string"
+        ? (section as { id: string }).id
+        : "";
+    if (!id) return;
+    collectSectionTextPaths(section).forEach((relative) => {
+      paths.push(sectionPath(id, relative));
+    });
+  });
+
+  return paths;
+}
+
+/** Read the English value for a service translation path. */
+export function readServiceTextPath(service: object, path: string): string {
+  const source = service as AnyArticle;
+  const parsed = parseSectionPath(path);
+  if (parsed) {
+    const sections = Array.isArray(source.pageSections)
+      ? (source.pageSections as Array<{ id?: string }>)
+      : [];
+    const section = sections.find((item) => item?.id === parsed.sectionId);
+    if (!section) return "";
+    const value = getPathValue(section, parsed.relativePath);
+    return typeof value === "string" ? value : "";
+  }
+
+  const value = getPathValue(source, path);
+  return typeof value === "string" ? value : "";
 }
 
 /**
@@ -372,6 +430,87 @@ export function applyArabicToArticle<T extends AnyArticle>(
   }
 
   return next as T;
+}
+
+/** Apply service Arabic overrides while preserving the English section structure. */
+export function applyArabicToService<T extends object>(
+  service: T,
+  translations: ArticleTranslations | null | undefined
+): T {
+  if (!service) return service;
+  const source = service as AnyArticle;
+  const next = { ...source };
+  ["cards", "faqs", "features", "pageSections", "sections", "seo"].forEach((key) => {
+    const value = source[key];
+    if (value && typeof value === "object") {
+      next[key] = JSON.parse(JSON.stringify(value));
+    }
+  });
+  const resolve = createResolver(translations);
+
+  collectServiceTextPaths(source).forEach((path) => {
+    const arabic = resolve(path);
+    if (!arabic) return;
+
+    const parsed = parseSectionPath(path);
+    if (parsed) {
+      const sections = Array.isArray(next.pageSections)
+        ? (next.pageSections as Array<{ id?: string }>)
+        : [];
+      const section = sections.find((item) => item?.id === parsed.sectionId);
+      if (section) setPathValue(section, parsed.relativePath, arabic);
+      return;
+    }
+
+    setPathValue(next, path, arabic);
+  });
+
+  return next as T;
+}
+
+/** Merge only changed Arabic section text into a manual translation map. */
+export function mergeArabicSectionOverrides(
+  previousArabicSections: readonly unknown[],
+  englishSections: readonly unknown[],
+  nextSections: readonly unknown[],
+  manual: TranslationMap
+): TranslationMap {
+  const nextMap: TranslationMap = { ...manual };
+
+  nextSections.forEach((section) => {
+    const id =
+      typeof (section as { id?: unknown })?.id === "string"
+        ? (section as { id: string }).id
+        : "";
+    if (!id) return;
+    const previousSection = previousArabicSections.find(
+      (item) => (item as { id?: string })?.id === id
+    );
+    const englishSection = englishSections.find(
+      (item) => (item as { id?: string })?.id === id
+    );
+
+    collectSectionTextPaths(section).forEach((relative) => {
+      const nextValue = getPathValue(section, relative);
+      const previousValue = previousSection
+        ? getPathValue(previousSection, relative)
+        : undefined;
+      const baseline =
+        previousValue !== undefined
+          ? previousValue
+          : getPathValue(englishSection, relative);
+      if (nextValue === baseline) return;
+
+      const path = sectionPath(id, relative);
+      if (typeof nextValue === "string" && nextValue.trim()) {
+        nextMap[path] = nextValue;
+      } else {
+        delete nextMap[path];
+      }
+    });
+  });
+
+  return nextMap;
 }
 
 /**

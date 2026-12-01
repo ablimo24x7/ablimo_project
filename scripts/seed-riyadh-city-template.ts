@@ -1,14 +1,14 @@
 import * as dotenv from "dotenv";
 import * as path from "path";
-dotenv.config({ path: path.resolve(process.cwd(), ".env.local") });
+dotenv.config({ path: path.resolve(process.cwd(), ".env") });
 
 import mongoose from "mongoose";
 import { LocationPageTemplate } from "../src/lib/models/LocationPageTemplate";
 import { buildRiyadhCitySections } from "../src/components/section-library/presets/city-presets";
 
 async function main() {
-  const uri = process.env.MONGODB_URI;
-  if (!uri) throw new Error("MONGODB_URI not set");
+  const uri = process.env.MONGO_URI || process.env.MONGODB_URI;
+  if (!uri) throw new Error("MONGO_URI or MONGODB_URI is not set in .env");
 
   console.log("Connecting to MongoDB...");
   await mongoose.connect(uri, { dbName: "ABLimo" });

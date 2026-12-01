@@ -97,10 +97,23 @@ export async function buildArticleTranslations(
   manual: TranslationMap | null | undefined,
   seed: TranslationMap | null | undefined = null
 ): Promise<ArticleTranslations> {
-  const manualMap: TranslationMap = manual ?? {};
-  const seedMap: TranslationMap = seed ?? {};
-  const paths = collectArticleTextPaths(article);
+  return buildArabicTranslations(
+    collectArticleTextPaths(article),
+    (path) => readEnglishPath(article, path),
+    manual,
+    seed
+  );
+}
 
+/** Build Arabic overrides and translated fallbacks for an explicit set of paths. */
+export async function buildArabicTranslations(
+  paths: string[],
+  readEnglish: (path: string) => string,
+  manual: TranslationMap | null | undefined,
+  seed: TranslationMap | null | undefined = null
+): Promise<ArticleTranslations> {
+  const manualMap = manual ?? {};
+  const seedMap = seed ?? {};
   const autoMap: TranslationMap = {};
   const keptManual: TranslationMap = {};
 
@@ -120,7 +133,7 @@ export async function buildArticleTranslations(
       autoMap[path] = seeded;
       return;
     }
-    const english = readEnglishPath(article, path);
+    const english = readEnglish(path);
     if (!english.trim()) return;
     const arabic = await translateValue(english, path);
     // The translator returns the source when the API hiccups — keep it anyway

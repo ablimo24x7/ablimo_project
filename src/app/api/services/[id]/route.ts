@@ -7,6 +7,7 @@ import { ServiceUpdateSchema } from "@/lib/validations/service";
 import { isDatabaseEnabled } from "@/lib/services";
 import { toSlug } from "@/lib/slug";
 import { Types } from "mongoose";
+import { buildServiceTranslations } from "@/lib/service-translation";
 
 export async function GET(
   _req: NextRequest,
@@ -73,9 +74,24 @@ export async function PUT(
 
   try {
     const rawPageSections = Array.isArray(body.pageSections) ? body.pageSections : undefined;
+    const existing = await Service.findById(id).lean();
+    if (!existing) return NextResponse.json({ error: "Not found" }, { status: 404 });
+
+    const existingTranslations = existing.translations as
+      | { ar?: Record<string, string> }
+      | undefined;
+    const translations = await buildServiceTranslations(
+      {
+        ...existing,
+        ...data,
+        pageSections: rawPageSections ?? existing.pageSections ?? [],
+      },
+      data.translations?.ar ?? existingTranslations?.ar
+    );
 
     // Use raw MongoDB driver for non-pageSections fields (Mongoose casting works fine for these)
-    const { pageSections: _, ...updateData } = data;
+    const updateData = { ...data, translations };
+    Reflect.deleteProperty(updateData, "pageSections");
     const item = await Service.findByIdAndUpdate(
       id,
       { $set: updateData },

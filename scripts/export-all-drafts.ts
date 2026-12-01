@@ -1,13 +1,13 @@
 import * as dotenv from "dotenv";
 import * as path from "path";
 import * as fs from "fs";
-dotenv.config({ path: path.resolve(process.cwd(), ".env.local") });
+dotenv.config({ path: path.resolve(process.cwd(), ".env") });
 
 import mongoose from "mongoose";
 
 async function main() {
-  const uri = process.env.MONGODB_URI || process.env.MONGO_URI;
-  if (!uri) throw new Error("MONGODB_URI is not set in environment or .env.local");
+  const uri = process.env.MONGO_URI || process.env.MONGODB_URI;
+  if (!uri) throw new Error("MONGO_URI or MONGODB_URI is not set in .env");
 
   console.log("Connecting to MongoDB Atlas...");
   await mongoose.connect(uri, { dbName: "ABLimo" });

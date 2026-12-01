@@ -3,7 +3,6 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import mongoose from "mongoose";
 
-dotenv.config({ path: path.resolve(process.cwd(), ".env.local") });
 dotenv.config({ path: path.resolve(process.cwd(), ".env") });
 
 const dataDirectory = path.resolve(process.cwd(), "src/data/ablimo-db");
@@ -51,7 +50,7 @@ async function loadCollections() {
 async function main() {
   const uri = process.env.MONGO_URI || process.env.MONGODB_URI;
   if (!uri) {
-    throw new Error("MONGO_URI or MONGODB_URI must be set in .env.local or .env");
+    throw new Error("MONGO_URI or MONGODB_URI must be set in .env");
   }
   if (process.env.USE_DATABASE === "false") {
     throw new Error("USE_DATABASE=false; refusing to import");

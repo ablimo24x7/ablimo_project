@@ -15,6 +15,7 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const pageType = searchParams.get("pageType") || undefined;
   const refKey = searchParams.get("refKey") || undefined;
+  const lang = searchParams.get("lang") || undefined;
 
   if (pageType && !["country", "city", "route"].includes(pageType)) {
     return NextResponse.json({ error: "Invalid pageType" }, { status: 400 });
@@ -23,6 +24,7 @@ export async function GET(req: NextRequest) {
   const filter: Record<string, unknown> = {};
   if (pageType) filter.pageType = pageType;
   if (refKey) filter.refKey = refKey;
+  if (lang) filter.lang = lang;
 
   await connectDB();
   const items = await LocationPageTemplate.find(filter).lean();

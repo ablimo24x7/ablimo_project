@@ -122,6 +122,7 @@ const serviceSchema = new Schema(
     order: { type: Number, default: 0 },
 
     locale: { type: String, default: "en" },
+    translations: { type: Schema.Types.Mixed, default: () => ({}) },
   },
   { timestamps: true }
 );

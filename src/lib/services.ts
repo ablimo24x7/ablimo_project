@@ -24,6 +24,7 @@ import type { PageSection } from "@/components/services/sections/section-types";
 import { migrateFlatServiceToSections, buildCorporateServiceSections } from "@/components/services/Templates/Services";
 import { renderServiceIcon } from "@/components/services/service-icons";
 import { translateText, needsTranslation } from "@/lib/translate";
+import { applyArabicToService, type ArticleTranslations } from "@/lib/arabic-content";
 import enUS from "@/app/[lang]/dictionaries/en-US.json";
 import { cache } from "react";
 
@@ -659,10 +660,17 @@ export async function resolveServicePage(
   if (dbDoc) {
     if (dbDoc.status !== "published") return null;
     const locale = normalizeLocale(lang);
-    const localized =
+    const translated =
       needsTranslation(dbDoc.locale ?? "en", locale)
         ? await translateService(dbDoc as ServiceContentSource, locale)
         : dbDoc;
+    const localized =
+      locale.split("-")[0] === "ar"
+        ? applyArabicToService(
+            translated,
+            dbDoc.translations as ArticleTranslations | undefined
+          )
+        : translated;
 
     // Check for section builder data
     const pageSections = (localized as Record<string, unknown>).pageSections as PageSection[] | undefined;

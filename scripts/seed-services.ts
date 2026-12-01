@@ -1,8 +1,6 @@
 import dotenv from "dotenv";
 import path from "path";
 
-// Load .env.local first (overrides .env)
-dotenv.config({ path: path.resolve(__dirname, "../.env.local") });
 dotenv.config({ path: path.resolve(__dirname, "../.env") });
 
 import { connectDB } from "../src/lib/db";
@@ -23,7 +21,7 @@ import {
 async function seedServices() {
   if (!isDatabaseEnabled()) {
     console.error(
-      "Database is disabled (USE_DATABASE=false). Enable it in .env.local to seed services."
+      "Database is disabled (USE_DATABASE=false). Enable it in .env to seed services."
     );
     process.exit(1);
   }

@@ -1,13 +1,13 @@
 import * as dotenv from "dotenv";
 import * as path from "path";
-dotenv.config({ path: path.resolve(process.cwd(), ".env.local") });
+dotenv.config({ path: path.resolve(process.cwd(), ".env") });
 import mongoose from "mongoose";
 import { Country } from "../src/lib/models/Country";
 import { LocationPageTemplate } from "../src/lib/models/LocationPageTemplate";
 
 async function main() {
-  const uri = process.env.MONGODB_URI || process.env.MONGO_URI;
-  if (!uri) throw new Error("No MONGODB_URI");
+  const uri = process.env.MONGO_URI || process.env.MONGODB_URI;
+  if (!uri) throw new Error("MONGO_URI or MONGODB_URI is not set in .env");
   await mongoose.connect(uri, { dbName: "ABLimo" });
 
   console.log("=== COUNTRIES & CITIES IN DB ===");

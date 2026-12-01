@@ -34,6 +34,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SectionLibraryEditor } from "@/components/admin/section-library-editor";
 import { MediaInput } from "@/components/admin/media-input";
 import type { PageSection } from "@/components/services/sections/section-types";
+import {
+  buildArabicSections,
+  collectServiceTextPaths,
+  mergeArabicSectionOverrides,
+  type TranslationMap,
+} from "@/lib/arabic-content";
 
 type ServiceFeature = {
   icon: string;
@@ -86,6 +92,10 @@ type ServiceData = {
   showInMenu: boolean;
   order: number;
   locale: string;
+  translations: {
+    ar: TranslationMap;
+    autoAr: TranslationMap;
+  };
   seo: {
     metaTitle: string;
     metaDescription: string;
@@ -115,8 +125,62 @@ const defaultService: ServiceData = {
   showInMenu: true,
   order: 0,
   locale: "en",
+  translations: { ar: {}, autoAr: {} },
   seo: { metaTitle: "", metaDescription: "", ogImage: "" },
 };
+
+type ServiceEditorLang = "en" | "ar";
+
+const serviceTextLabels: Record<string, string> = {
+  title: "Title",
+  subtitle: "Subtitle",
+  desc: "Description",
+  breadcrumb: "Breadcrumb",
+  cardsHeading: "Cards heading",
+  cardsDesc: "Cards description",
+  ctaTitle: "CTA title",
+  ctaDesc: "CTA description",
+  ctaLabel: "CTA label",
+  metaTitle: "Meta title",
+  metaDescription: "Meta description",
+  q: "Question",
+  a: "Answer",
+  tag: "Tag",
+  text: "Text",
+  imageAlt: "Image alt text",
+};
+
+function serviceTextLabel(path: string): string {
+  const parts = path.split(".");
+  const root = parts[0];
+  if (root === "seo") return `SEO - ${serviceTextLabels[parts[1]] ?? parts[1]}`;
+  if (root === "features") {
+    return `Feature ${Number(parts[1]) + 1} - ${serviceTextLabels[parts[2]] ?? parts[2]}`;
+  }
+  if (root === "cards") {
+    return `Card ${Number(parts[1]) + 1} - ${serviceTextLabels[parts[2]] ?? parts[2]}`;
+  }
+  if (root === "sections") {
+    const item = Number(parts[3]) + 1;
+    const field =
+      parts[2] === "paragraphs"
+        ? `Paragraph ${item}`
+        : parts[2] === "bullets"
+          ? `Bullet ${item}`
+          : serviceTextLabels[parts[2]];
+    return `Legacy section ${Number(parts[1]) + 1} - ${field ?? parts[2]}`;
+  }
+  if (root === "faqs") {
+    return `FAQ ${Number(parts[1]) + 1} - ${serviceTextLabels[parts[2]] ?? parts[2]}`;
+  }
+  return serviceTextLabels[root] ?? root;
+}
+
+function isMultilineServiceText(path: string): boolean {
+  return ["a", "desc", "description", "paragraph", "metaDescription"].includes(
+    path.split(".").slice(-1)[0] ?? ""
+  );
+}
 
 interface ServiceEditorProps {
   initialData?: ServiceData;
@@ -142,6 +206,10 @@ function normalizeService(data?: ServiceData): ServiceData {
       })) ?? [],
     faqs: d.faqs?.map((f) => ({ q: f.q ?? "", a: f.a ?? "" })) ?? [],
     pageSections: (d.pageSections ?? []) as PageSection[],
+    translations: {
+      ar: { ...(d.translations?.ar ?? {}) },
+      autoAr: { ...(d.translations?.autoAr ?? {}) },
+    },
     seo: {
       metaTitle: d.seo?.metaTitle ?? "",
       metaDescription: d.seo?.metaDescription ?? "",
@@ -172,7 +240,46 @@ export function ServiceEditor({ initialData, mode = "create" }: ServiceEditorPro
   const router = useRouter();
   const queryClient = useQueryClient();
   const [form, setForm] = React.useState<ServiceData>(() => normalizeService(initialData));
+  const [activeLang, setActiveLang] = React.useState<ServiceEditorLang>("en");
   const [openSections, setOpenSections] = React.useState<Record<number, boolean>>({});
+
+  const arMap = form.translations.ar;
+  const autoArMap = form.translations.autoAr;
+  const arValue = React.useCallback(
+    (path: string) => arMap[path] ?? autoArMap[path] ?? "",
+    [arMap, autoArMap]
+  );
+  const setArValue = React.useCallback((path: string, value: string) => {
+    setForm((previous) => {
+      const ar = { ...previous.translations.ar };
+      if (value.trim()) ar[path] = value;
+      else delete ar[path];
+      return { ...previous, translations: { ...previous.translations, ar } };
+    });
+  }, []);
+  const arabicTextPaths = React.useMemo(
+    () => collectServiceTextPaths(form).filter((path) => !path.startsWith("section.")),
+    [form]
+  );
+  const arabicSections = React.useMemo(
+    () => buildArabicSections(form.pageSections, arValue),
+    [form.pageSections, arValue]
+  );
+  const handleArabicSectionsChange = React.useCallback(
+    (next: PageSection[]) => {
+      const translations = mergeArabicSectionOverrides(
+        arabicSections,
+        form.pageSections,
+        next,
+        arMap
+      );
+      setForm((previous) => ({
+        ...previous,
+        translations: { ...previous.translations, ar: translations },
+      }));
+    },
+    [arabicSections, form.pageSections, arMap]
+  );
 
   const isEdit = mode === "edit" && !!form._id;
 
@@ -304,7 +411,9 @@ export function ServiceEditor({ initialData, mode = "create" }: ServiceEditorPro
     });
   };
 
-  const viewUrl = form.slug ? `/services/${form.slug}` : null;
+  const viewUrl = form.slug
+    ? `${activeLang === "ar" ? "/ar" : ""}/services/${form.slug}`
+    : null;
 
   return (
     <form onSubmit={handleSubmit} className="grid gap-6 px-4 pb-8 lg:px-6">
@@ -340,6 +449,16 @@ export function ServiceEditor({ initialData, mode = "create" }: ServiceEditorPro
         </div>
       </div>
 
+      <Tabs
+        value={activeLang}
+        onValueChange={(value) => setActiveLang(value as ServiceEditorLang)}
+      >
+        <TabsList>
+          <TabsTrigger value="en">English</TabsTrigger>
+          <TabsTrigger value="ar">العربية</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="en" className="mt-4">
       <div className="grid lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
           <Card>
@@ -769,6 +888,85 @@ export function ServiceEditor({ initialData, mode = "create" }: ServiceEditorPro
           </ParagraphCard>
         </div>
       </div>
+        </TabsContent>
+
+        <TabsContent value="ar" className="mt-4">
+          <div className="grid gap-6 lg:grid-cols-3">
+            <Card className="lg:col-span-2">
+              <CardHeader>
+                <CardTitle>Arabic Service Copy</CardTitle>
+                <p className="text-sm text-muted-foreground">
+                  Arabic text is stored separately. Leave a field blank to use
+                  its automatic translation when available.
+                </p>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {arabicTextPaths.map((path) => {
+                  const value = arValue(path);
+                  const isAuto = !(path in arMap) && path in autoArMap;
+                  return (
+                    <div key={path} className="space-y-2">
+                      <div className="flex items-center gap-2">
+                        <Label htmlFor={`service-ar-${path}`}>{serviceTextLabel(path)}</Label>
+                        {isAuto && (
+                          <span className="text-xs text-muted-foreground">Automatic</span>
+                        )}
+                      </div>
+                      {isMultilineServiceText(path) ? (
+                        <Textarea
+                          id={`service-ar-${path}`}
+                          dir="rtl"
+                          rows={3}
+                          value={value}
+                          onChange={(event) => setArValue(path, event.target.value)}
+                        />
+                      ) : (
+                        <Input
+                          id={`service-ar-${path}`}
+                          dir="rtl"
+                          value={value}
+                          onChange={(event) => setArValue(path, event.target.value)}
+                        />
+                      )}
+                    </div>
+                  );
+                })}
+              </CardContent>
+            </Card>
+
+            <div className="space-y-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Page Sections</CardTitle>
+                  <p className="text-sm text-muted-foreground">
+                    Section placement, images, and styling are managed in the
+                    English tab. Only section text is edited here.
+                  </p>
+                </CardHeader>
+                <CardContent dir="rtl">
+                  <SectionLibraryEditor
+                    sections={arabicSections}
+                    onChange={(sections) =>
+                      handleArabicSectionsChange(sections as PageSection[])
+                    }
+                    serviceSlug={form.slug}
+                    structureLocked
+                    textOnly
+                  />
+                </CardContent>
+              </Card>
+              {!arabicTextPaths.length && !form.pageSections.length && (
+                <Card>
+                  <CardContent className="pt-6 text-sm text-muted-foreground">
+                    Add service content or page sections in the English tab
+                    before adding Arabic translations.
+                  </CardContent>
+                </Card>
+              )}
+            </div>
+          </div>
+        </TabsContent>
+      </Tabs>
     </form>
   );
 }

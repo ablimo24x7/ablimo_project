@@ -12,18 +12,43 @@ import type { Dictionary } from "@/app/[lang]/dictionaries";
 import { buildCountryTemplate } from "@/components/section-library/presets/country-presets";
 import { buildCityTemplate } from "@/components/section-library/presets/city-presets";
 import { buildRouteTemplate } from "@/components/section-library/presets/route-presets";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   CLIENT_CITY_DATA,
   preserveCityTemplateContent,
 } from "@/components/section-library/presets/client-city-data";
+import { buildArabicSections } from "@/lib/arabic-content";
 
-const TEMPLATE_LANG = "en-US";
+type TemplateLang = "en-US" | "ar";
 
-async function loadDict(): Promise<Dictionary> {
+const TEMPLATE_LANGS: Array<{ value: TemplateLang; label: string }> = [
+  { value: "en-US", label: "English" },
+  { value: "ar", label: "العربية" },
+];
+
+async function loadDict(lang: TemplateLang): Promise<Dictionary> {
   return ((await import(
-    /* webpackChunkName: "dict-template" */ `@/app/[lang]/dictionaries/${TEMPLATE_LANG}.json`
+    /* webpackChunkName: "dict-template" */ `@/app/[lang]/dictionaries/${lang}.json`
   )) as { default: unknown }).default as Dictionary;
 }
+
+interface TemplateLocaleState {
+  docId: string | null;
+  sections: SectionInstance[] | null;
+  loading: boolean;
+  saving: boolean;
+  dirty: boolean;
+  loadedFor: string | null;
+}
+
+const emptyLocaleState: TemplateLocaleState = {
+  docId: null,
+  sections: null,
+  loading: true,
+  saving: false,
+  dirty: false,
+  loadedFor: null,
+};
 
 function buildTemplateSections(
   pageType: "country" | "city" | "route",
@@ -58,12 +83,24 @@ export function LocationTemplateEditorCard({
   description,
   faqContextItems,
 }: LocationTemplateEditorCardProps) {
-  const [docId, setDocId] = React.useState<string | null>(null);
-  const [sections, setSections] = React.useState<SectionInstance[] | null>(null);
-  const [loading, setLoading] = React.useState(true);
-  const [saving, setSaving] = React.useState(false);
+  const [activeLang, setActiveLang] = React.useState<TemplateLang>("en-US");
+  const [localeStates, setLocaleStates] = React.useState<
+    Record<TemplateLang, TemplateLocaleState>
+  >({
+    "en-US": { ...emptyLocaleState },
+    ar: { ...emptyLocaleState },
+  });
   const [buildingDefault, setBuildingDefault] = React.useState(false);
-  const [dirty, setDirty] = React.useState(false);
+
+  const updateLocale = React.useCallback(
+    (lang: TemplateLang, patch: Partial<TemplateLocaleState>) => {
+      setLocaleStates((previous) => ({
+        ...previous,
+        [lang]: { ...previous[lang], ...patch },
+      }));
+    },
+    []
+  );
 
   // Slugs are edited character by character in the parent form — debounce
   // so template fetches don't fire on every keystroke.
@@ -73,14 +110,40 @@ export function LocationTemplateEditorCard({
     return () => clearTimeout(timer);
   }, [refKey]);
 
+  const templateKey = `${pageType}:${debouncedRefKey}`;
+  const storedLocaleState = localeStates[activeLang];
+  const current =
+    storedLocaleState.loadedFor === templateKey ? storedLocaleState : emptyLocaleState;
+  const { docId, sections, loading, saving, dirty } = current;
+
+  const loadedForRef = React.useRef<Record<TemplateLang, string | null>>({
+    "en-US": null,
+    ar: null,
+  });
+  const templateKeyRef = React.useRef(templateKey);
   React.useEffect(() => {
-    let stale = false;
+    templateKeyRef.current = templateKey;
+  }, [templateKey]);
+  const mountedRef = React.useRef(true);
+  React.useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  React.useEffect(() => {
+    if (loadedForRef.current[activeLang] === templateKey) return;
+    loadedForRef.current[activeLang] = templateKey;
+    const requestLang = activeLang;
+    const requestKey = templateKey;
     const run = async () => {
+      updateLocale(requestLang, { loading: true });
       try {
         const res = await fetch(
           `/api/location-templates?pageType=${pageType}&refKey=${encodeURIComponent(
             debouncedRefKey
-          )}`
+          )}&lang=${requestLang}`
         );
         if (!res.ok) throw new Error(`Request failed (${res.status})`);
         const data = await res.json();
@@ -88,76 +151,110 @@ export function LocationTemplateEditorCard({
         let loadedSections = doc
           ? ((Array.isArray(doc.template) ? doc.template : []) as SectionInstance[])
           : [];
+        if (!doc && requestLang === "ar") {
+          const englishRes = await fetch(
+            `/api/location-templates?pageType=${pageType}&refKey=${encodeURIComponent(
+              debouncedRefKey
+            )}&lang=en-US`
+          );
+          if (!englishRes.ok) {
+            throw new Error(`English template request failed (${englishRes.status})`);
+          }
+          const englishData = await englishRes.json();
+          const englishDoc = Array.isArray(englishData.items)
+            ? englishData.items[0]
+            : undefined;
+          if (englishDoc && Array.isArray(englishDoc.template)) {
+            loadedSections = buildArabicSections(
+              englishDoc.template as SectionInstance[],
+              () => ""
+            );
+          }
+        }
         if (doc && pageType === "city") {
           const [countrySlug, citySlug] = debouncedRefKey.split("/");
           if (countrySlug && CLIENT_CITY_DATA[citySlug]) {
-            const dict = await loadDict();
+            const dict = await loadDict(requestLang);
             const canonical = buildTemplateSections(pageType, debouncedRefKey, dict);
             loadedSections = preserveCityTemplateContent(canonical, loadedSections);
           }
         }
-        if (stale) return;
-        setDocId(doc ? doc._id : null);
-        setSections(loadedSections);
-        setDirty(false);
+        if (!mountedRef.current || templateKeyRef.current !== requestKey) return;
+        updateLocale(requestLang, {
+          docId: doc ? doc._id : null,
+          sections: loadedSections,
+          dirty: false,
+          loadedFor: requestKey,
+        });
       } catch {
-        if (stale) return;
-        setDocId(null);
-        setSections([]);
-        setDirty(false);
+        if (!mountedRef.current || templateKeyRef.current !== requestKey) return;
+        loadedForRef.current[requestLang] = null;
+        updateLocale(requestLang, {
+          docId: null,
+          sections: [],
+          dirty: false,
+          loadedFor: requestKey,
+        });
         toast.error(`Failed to load ${title} template`);
       } finally {
-        if (!stale) setLoading(false);
+        if (mountedRef.current && templateKeyRef.current === requestKey) {
+          updateLocale(requestLang, { loading: false });
+        }
       }
     };
     void run();
-    return () => {
-      stale = true;
-    };
-  }, [pageType, debouncedRefKey, title]);
+  }, [activeLang, pageType, debouncedRefKey, templateKey, title, updateLocale]);
 
-  const [preset, setPreset] = React.useState<{
-    name: string;
-    description: string;
-    icon: string;
-    sections: SectionInstance[];
+  const [presetState, setPresetState] = React.useState<{
+    key: string;
+    value: {
+      name: string;
+      description: string;
+      icon: string;
+      sections: SectionInstance[];
+    } | null;
   } | null>(null);
+  const presetKey = `${templateKey}:${activeLang}`;
+  const preset =
+    presetState?.key === presetKey ? presetState.value : null;
   React.useEffect(() => {
     let stale = false;
     const [refCountry, refCity] = debouncedRefKey.split("/");
     const validRef =
       pageType === "city" ? !!refCountry && !!refCity : !!debouncedRefKey;
     if (!validRef) {
-      setPreset(null);
       return;
     }
     void (async () => {
       try {
-        const dict = await loadDict();
+        const dict = await loadDict(activeLang);
         const sections = buildTemplateSections(pageType, debouncedRefKey, dict);
         if (stale) return;
-        setPreset({
-          name: `Default ${pageType} template`,
-          description: `Prefills the ${pageType} page with its standard sections`,
-          icon: "Layout",
-          sections,
+        setPresetState({
+          key: presetKey,
+          value: {
+            name: `Default ${pageType} template`,
+            description: `Prefills the ${pageType} page with its standard sections`,
+            icon: "Layout",
+            sections,
+          },
         });
       } catch {
-        if (!stale) setPreset(null);
+        if (!stale) setPresetState({ key: presetKey, value: null });
       }
     })();
     return () => {
       stale = true;
     };
-  }, [pageType, debouncedRefKey]);
+  }, [pageType, debouncedRefKey, activeLang, presetKey]);
 
   const buildDefault = async () => {
+    if (debouncedRefKey !== refKey) return;
     setBuildingDefault(true);
     try {
-      const dict = await loadDict();
-      const built = buildTemplateSections(pageType, refKey, dict);
-      setSections(built);
-      setDirty(true);
+      const dict = await loadDict(activeLang);
+      const built = buildTemplateSections(pageType, debouncedRefKey, dict);
+      updateLocale(activeLang, { sections: built, dirty: true });
       toast.info(
         docId
           ? "Default template loaded — review and Save to replace the stored one"
@@ -171,19 +268,23 @@ export function LocationTemplateEditorCard({
   };
 
   const save = async () => {
+    if (debouncedRefKey !== refKey) {
+      toast.error("Wait for the page reference to finish updating");
+      return;
+    }
     if (sections === null) return;
     if (!docId && sections.length === 0) {
       toast.error("Add sections (or load the default template) before saving");
       return;
     }
-    setSaving(true);
+    updateLocale(activeLang, { saving: true });
     try {
       const url = docId
         ? `/api/location-templates/${docId}`
         : `/api/location-templates`;
       const body = docId
         ? { template: sections }
-        : { pageType, refKey, template: sections };
+        : { pageType, refKey: debouncedRefKey, lang: activeLang, template: sections };
       const res = await fetch(url, {
         method: docId ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
@@ -194,18 +295,40 @@ export function LocationTemplateEditorCard({
         throw new Error(err?.error || `Save failed (${res.status})`);
       }
       const saved = await res.json();
-      if (saved && saved._id) setDocId(saved._id);
-      setDirty(false);
+      updateLocale(activeLang, {
+        docId: saved && saved._id ? saved._id : docId,
+        dirty: false,
+        loadedFor: templateKey,
+      });
       toast.success(`${title} saved`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Save failed");
     } finally {
-      setSaving(false);
+      updateLocale(activeLang, { saving: false });
     }
   };
 
   return (
     <div className="rounded-lg border bg-muted/30 p-4 space-y-4">
+      <Tabs
+        value={activeLang}
+        onValueChange={(value) => setActiveLang(value as TemplateLang)}
+      >
+        <TabsList>
+          {TEMPLATE_LANGS.map((language) => (
+            <TabsTrigger key={language.value} value={language.value}>
+              {language.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
+      {activeLang === "ar" && (
+        <p className="text-xs text-muted-foreground" dir="rtl">
+          Arabic copy is saved separately. If no Arabic template exists yet, the
+          English section layout is used as a text-only starting point.
+        </p>
+      )}
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-0.5">
           <Label className="text-sm font-semibold">{title}</Label>
@@ -219,7 +342,7 @@ export function LocationTemplateEditorCard({
             size="sm"
             variant="outline"
             onClick={buildDefault}
-            disabled={loading || buildingDefault || saving}
+            disabled={loading || buildingDefault || saving || debouncedRefKey !== refKey}
           >
             {buildingDefault ? (
               <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
@@ -232,7 +355,7 @@ export function LocationTemplateEditorCard({
             type="button"
             size="sm"
             onClick={save}
-            disabled={loading || saving || sections === null || (!docId && !dirty && sections.length === 0)}
+            disabled={loading || saving || sections === null || debouncedRefKey !== refKey || (!docId && !dirty && sections.length === 0)}
           >
             {saving ? (
               <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
@@ -277,16 +400,37 @@ export function LocationTemplateEditorCard({
               )}
             </div>
           )}
-          <SectionLibraryEditor
-            sections={(sections ?? []) as PageSection[]}
-            onChange={(next) => {
-              setSections(next as SectionInstance[]);
-              setDirty(true);
-            }}
-            scope={scope}
-            presets={preset ? [preset] : []}
-            faqContextItems={faqContextItems}
-          />
+          {activeLang === "ar" ? (
+            <div dir="rtl">
+              <SectionLibraryEditor
+                sections={(sections ?? []) as PageSection[]}
+                onChange={(next) =>
+                  updateLocale(activeLang, {
+                    sections: next as SectionInstance[],
+                    dirty: true,
+                  })
+                }
+                scope={scope}
+                presets={preset ? [preset] : []}
+                faqContextItems={faqContextItems}
+                structureLocked
+                textOnly
+              />
+            </div>
+          ) : (
+            <SectionLibraryEditor
+              sections={(sections ?? []) as PageSection[]}
+              onChange={(next) =>
+                updateLocale(activeLang, {
+                  sections: next as SectionInstance[],
+                  dirty: true,
+                })
+              }
+              scope={scope}
+              presets={preset ? [preset] : []}
+              faqContextItems={faqContextItems}
+            />
+          )}
         </div>
       )}
     </div>

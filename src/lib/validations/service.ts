@@ -42,6 +42,11 @@ export const ServiceSeoSchema = z.object({
   ogImage: z.string().max(1000).optional().default(""),
 });
 
+export const ServiceTranslationsSchema = z.object({
+  ar: z.record(z.string(), z.string()).optional().default({}),
+  autoAr: z.record(z.string(), z.string()).optional().default({}),
+});
+
 // ── Page Section Schema (section builder) ────────────────────────
 // Canonical definition lives in the section library; this alias keeps
 // every existing services import working unchanged.
@@ -77,6 +82,7 @@ export const ServiceCreateSchema = z.object({
   showInMenu: z.boolean().optional().default(true),
   order: z.number().int().min(0).optional().default(0),
   locale: z.string().max(10).optional().default("en"),
+  translations: ServiceTranslationsSchema.optional().default({ ar: {}, autoAr: {} }),
 });
 
 export const ServiceUpdateSchema = ServiceCreateSchema.partial().extend({
