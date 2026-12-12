@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import localFont from "next/font/local";
 import Script from "next/script";
 import Analytics from "@/components/analytics/google-analytics";
 import AnalyticsListener from "@/components/analytics/analytics-listener";
 import "./[lang]/globals.css";
 
-const inter = Inter({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
+const inter = localFont({
+  src: "./fonts/inter-var-latin.woff2",
+  weight: "100 900",
   display: "swap",
   variable: "--font-inter",
 });
