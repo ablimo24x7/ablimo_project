@@ -88,6 +88,7 @@ export default function GlobeMap({
   onReset,
 }: GlobeMapProps) {
   const base = localeBase(lang);
+  const isAr = lang.startsWith("ar");
 
   const {
     R,
@@ -174,10 +175,15 @@ export default function GlobeMap({
     const P = "On request via partners";
     const mappedPins = groups.map((gp) => {
       const key = gp.items.map((q) => q.c.id).sort().join("-");
-      const names = gp.items.map((q) => q.c.name);
+      const names = gp.items.map((q) => (isAr ? q.c.nameAr : q.c.name));
       const one = gp.items.length === 1;
       const partner = one && gp.items[0].c.status === P;
-      const short = gp.items.length === 2 ? names.join(" · ") : `${gp.items.length} cities`;
+      const short =
+        gp.items.length === 2
+          ? names.join(" · ")
+          : isAr
+          ? `${gp.items.length} مدن`
+          : `${gp.items.length} cities`;
       return {
         key,
         single: one,
@@ -188,13 +194,13 @@ export default function GlobeMap({
         count: gp.items.length,
         partner,
         short,
-        label: `Show ${names.join(", ")}`,
+        label: isAr ? `عرض ${names.join("، ")}` : `Show ${names.join(", ")}`,
         cities: gp.items.map((q) => ({
           id: q.c.id,
-          name: q.c.name,
+          name: isAr ? q.c.nameAr : q.c.name,
           href: q.c.href,
           status: q.c.status,
-          code: q.c.code,
+          code: isAr && q.c.codeAr ? q.c.codeAr : q.c.code,
         })),
         left: `${((gp.x / 640) * 100).toFixed(2)}%`,
         top: `${((gp.y / 640) * 100).toFixed(2)}%`,
@@ -214,7 +220,7 @@ export default function GlobeMap({
       partnerOutlinePath: pOutlines || "M0 0",
       pins: mappedPins,
     };
-  }, [view]);
+  }, [view, isAr]);
 
   return (
     <div className="relative w-full max-w-[680px]">
@@ -312,7 +318,7 @@ export default function GlobeMap({
                   {isOpen && (
                     <div className="bg-[#0e1013] border border-gray-700 rounded-lg shadow-2xl min-w-[240px] p-2 mb-2 flex flex-col z-50">
                       <span className="px-3 py-1.5 text-xs tracking-wider uppercase text-gray-400 font-semibold border-b border-gray-800">
-                        {p.count} cities here
+                        {isAr ? `${p.count} مدن هنا` : `${p.count} cities here`}
                       </span>
                       <div className="mt-1 flex flex-col">
                         {p.cities.map((c) => (
@@ -330,8 +336,10 @@ export default function GlobeMap({
                               }`}
                             >
                               {c.status === "On request via partners"
-                                ? "Partner"
-                                : c.code || "Direct"}
+                                ? isAr
+                                  ? "شريك"
+                                  : "Partner"
+                                : c.code || (isAr ? "مباشر" : "Direct")}
                             </span>
                           </Link>
                         ))}
@@ -370,17 +378,19 @@ export default function GlobeMap({
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs tracking-wider uppercase text-gray-400">
           <span className="inline-flex items-center gap-2">
             <span className="w-3 h-3 rounded-full bg-abBlue"></span>
-            Direct operations
+            {isAr ? "تشغيل مباشر" : "Direct operations"}
           </span>
           <span className="inline-flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full border border-abBlue"></span>
-            Regional coverage
+            {isAr ? "تغطية إقليمية" : "Regional coverage"}
           </span>
           <span className="inline-flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full border border-dashed border-abBlue"></span>
-            On request via partners
+            {isAr ? "عند الطلب عبر الشركاء" : "On request via partners"}
           </span>
-          <span className="text-gray-500 hidden sm:inline">Drag to rotate</span>
+          <span className="text-gray-500 hidden sm:inline">
+            {isAr ? "اسحب للتدوير" : "Drag to rotate"}
+          </span>
         </div>
 
         <div className="flex items-center gap-2">

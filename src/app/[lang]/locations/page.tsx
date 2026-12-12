@@ -19,16 +19,13 @@ export async function generateMetadata({
   const isAr = locale === "ar";
 
   return generateSeoMetadata({
-    title: isAr
-      ? dict.locations.metadata.title
-      : "Chauffeur Service Locations GCC: Where AB Operates in Saudi Arabia, the UAE and Qatar | AB",
-    description: isAr
-      ? dict.locations.metadata.description
-      : "Coordinating executive travel across chauffeur service locations GCC. AB manages ground transportation networks across Saudi Arabia, the UAE and Qatar with 24/7 central dispatch in Riyadh and regional offices in Dubai, Abu Dhabi and Doha.",
+    title: dict.locations.metadata.title,
+    description: dict.locations.metadata.description,
     path: "/locations",
     lang,
-    keywords:
-      "chauffeur service locations GCC, ground transportation GCC, chauffeur service Saudi Arabia, chauffeur service UAE, chauffeur service Qatar, airport transfers Gulf, AB locations",
+    keywords: isAr
+      ? "مواقع خدمات السائق الخاص في دول مجلس التعاون الخليجي, النقل البري في دول مجلس التعاون الخليجي, خدمة سائق خاص السعودية, خدمة سائق خاص الإمارات, خدمة سائق خاص قطر, نقل المطار الخليج, مواقع AB"
+      : "chauffeur service locations GCC, ground transportation GCC, chauffeur service Saudi Arabia, chauffeur service UAE, chauffeur service Qatar, airport transfers Gulf, AB locations",
   });
 }
 

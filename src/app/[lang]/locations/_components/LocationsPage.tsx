@@ -22,6 +22,7 @@ interface LocationsPageProps {
 
 export default function LocationsPage({ lang }: LocationsPageProps) {
   const base = localeBase(lang);
+  const isAr = lang.startsWith("ar");
 
   // Globe view state: initial lon/lat before fly-to
   const [view, setView] = useState<GlobeView>({ lon: -40, lat: 18, zoom: 1 });
@@ -172,28 +173,26 @@ export default function LocationsPage({ lang }: LocationsPageProps) {
               <div className="inline-flex items-center gap-2 py-1.5 px-4 rounded-full bg-abBlue/10 border border-abBlue/30 self-start">
                 <span className="w-2 h-2 rounded-full bg-abBlue animate-pulse" />
                 <span className="text-abBlue text-xs font-bold tracking-widest uppercase">
-                  Locations
+                  {isAr ? "مواقع خدمات السائق الخاص في دول مجلس التعاون الخليجي" : "Chauffeur Service Locations GCC: "}
                 </span>
               </div>
 
               <h1 className="mt-5 text-3xl md:text-5xl font-bold tracking-tight text-white leading-tight">
-                Chauffeur Service Locations GCC: Where AB Operates in Saudi Arabia, the UAE and Qatar
+                {isAr
+                  ? "مناطق عمل AB في المملكة العربية السعودية والإمارات العربية المتحدة وقطر"
+                  : "Where AB Operates in Saudi Arabia, the UAE and Qatar"}
               </h1>
 
               <p className="mt-6 text-base md:text-lg text-gray-300 leading-relaxed max-w-xl">
-                Coordinating executive travel across chauffeur service locations GCC demands
-                rigorous operational timing and consistent service standards. AB manages ground
-                transportation GCC networks for business delegations, executive travellers,
-                diplomatic missions and corporate events across the region. Central dispatch in
-                Riyadh coordinates around the clock with regional teams in Dubai, Abu Dhabi and
-                Doha to deliver seamless travel.
+                {isAr
+                  ? "يتطلّب تنسيق سفر التنفيذيين عبر مواقع خدمات السائق الخاص في دول مجلس التعاون الخليجي دقةً تشغيليةً صارمة في التوقيت ومعايير خدمة متّسقة. تدير AB شبكات النقل البري في دول مجلس التعاون الخليجي لخدمة الوفود التجارية والمسافرين التنفيذيين والبعثات الدبلوماسية وفعاليات الشركات في أنحاء المنطقة. يتولّى مركز التوجيه التشغيلي الرئيسي في الرياض التنسيق على مدار الساعة مع الفرق الإقليمية في دبي وأبوظبي والدوحة لضمان تنقّل سلس."
+                  : "Coordinating executive travel across chauffeur service locations GCC demands rigorous operational timing and consistent service standards. AB manages ground transportation GCC networks for business delegations, executive travellers, diplomatic missions and corporate events across the region. Central dispatch in Riyadh coordinates around the clock with regional teams in Dubai, Abu Dhabi and Doha to deliver seamless travel."}
               </p>
 
               <p className="mt-4 text-base text-gray-300 leading-relaxed max-w-xl">
-                Every journey connects through established operational hubs that oversee vehicle
-                dispatch, flight tracking and local protocol. This unified regional network
-                allows organisations to manage cross border itineraries under one operating
-                standard.
+                {isAr
+                  ? "ترتبط كل رحلة بمراكز تشغيلية راسخة تشرف على التوجيه التشغيلي للمركبات وتتبّع الرحلات الجوية والالتزام بالبروتوكول المحلي. تتيح هذه الشبكة الإقليمية الموحّدة للمؤسسات إدارة برامج السفر العابرة للحدود وفق معيار تشغيلي واحد."
+                  : "Every journey connects through established operational hubs that oversee vehicle dispatch, flight tracking and local protocol. This unified regional network allows organisations to manage cross border itineraries under one operating standard."}
               </p>
 
               <div className="mt-8 flex flex-wrap gap-4">
@@ -201,13 +200,13 @@ export default function LocationsPage({ lang }: LocationsPageProps) {
                   href={`${base}/contact`}
                   className="inline-flex items-center min-h-[52px] px-8 bg-abBlue hover:bg-abServiceBlue text-white text-sm font-semibold rounded-full transition-colors shadow-lg shadow-abBlue/20"
                 >
-                  Request a proposal
+                  {isAr ? "اطلب عرضًا" : "Request a proposal"}
                 </Link>
                 <Link
                   href={`${base}/services/intercity-transfers`}
                   className="inline-flex items-center min-h-[52px] px-8 rounded-full border border-white/50 hover:bg-white/10 text-white text-sm font-semibold transition-colors"
                 >
-                  Book a transfer
+                  {isAr ? "احجز رحلة نقل" : "Book a transfer"}
                 </Link>
               </div>
 
@@ -216,34 +215,42 @@ export default function LocationsPage({ lang }: LocationsPageProps) {
                 <div className="flex flex-col gap-1.5">
                   <span className="text-4xl font-bold text-white tracking-tight">3</span>
                   <span className="text-xs font-semibold uppercase tracking-wider text-gray-200">
-                    Countries served directly
+                    {isAr ? "دول" : "Countries served directly"}
                   </span>
                   <span className="text-xs text-gray-400 leading-relaxed">
-                    Direct fleet operations across the Kingdom of Saudi Arabia, the United Arab Emirates and the State of Qatar.
+                    {isAr
+                      ? "تشغيل مباشر للأسطول في المملكة العربية السعودية والإمارات العربية المتحدة وقطر (إضافةً إلى تغطية عبر شركاء إقليميين في البحرين والكويت وعُمان)."
+                      : "Direct fleet operations across Saudi Arabia, United Arab Emirates, and Qatar (plus regional partner coverage in Bahrain, Kuwait, and Oman)."}
                   </span>
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <span className="text-4xl font-bold text-white tracking-tight">4</span>
                   <span className="text-xs font-semibold uppercase tracking-wider text-gray-200">
-                    Regional offices
+                    {isAr ? "مكاتب إقليمية" : "Regional offices"}
                   </span>
                   <span className="text-xs text-gray-400 leading-relaxed">
-                    Fully staffed physical offices in Riyadh, Dubai, Abu Dhabi and Doha coordinating local transport movements.
+                    {isAr
+                      ? "مراكز عمليات مكتملة الكوادر في الرياض ودبي وأبوظبي والدوحة تتولّى تنسيق التنقلات المحلية."
+                      : "Fully staffed operations centers in Riyadh, Dubai, Abu Dhabi, and Doha coordinating local movements."}
                   </span>
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <span className="text-4xl font-bold text-white tracking-tight">8</span>
+                  <span className="text-4xl font-bold text-white tracking-tight">8+</span>
                   <span className="text-xs font-semibold uppercase tracking-wider text-gray-200">
-                    Airports served
+                    {isAr ? "مطارات رئيسية" : "Primary airports"}
                   </span>
                   <span className="text-xs text-gray-400 leading-relaxed">
-                    Dedicated meet and greet infrastructure across the major commercial aviation gateways and private flight terminals.
+                    {isAr
+                      ? "بنية مخصّصة لخدمات الاستقبال والترحيب في أبرز البوابات الدولية وصالات الطيران الخاص لكبار الشخصيات."
+                      : "Dedicated meet & greet infrastructure across major international gateways and VIP private flight terminals."}
                   </span>
                 </div>
               </div>
 
               <p className="mt-6 text-xs text-gray-400 max-w-xl">
-                Network coverage status across our Gulf operating zones includes Direct operations, Regional coverage and On request via partners for broader territorial reach.
+                {isAr
+                  ? "تشمل حالة تغطية الشبكة في مناطق عملنا بالخليج: تشغيل مباشر، وتغطية إقليمية، وعند الطلب عبر الشركاء لتغطية أوسع."
+                  : "Network coverage status across our Gulf operating zones includes Direct operations, Regional coverage and On request via partners for broader territorial reach."}
               </p>
             </div>
 
@@ -268,8 +275,8 @@ export default function LocationsPage({ lang }: LocationsPageProps) {
       </section>
 
       {/* Narrative & Regional Sections */}
-      <PartnerStatement />
-      <OfficesSection />
+      <PartnerStatement lang={lang} />
+      <OfficesSection lang={lang} />
       <CoverageSection
         lang={lang}
         searchQuery={searchQuery}
@@ -277,9 +284,9 @@ export default function LocationsPage({ lang }: LocationsPageProps) {
         activeTab={activeTab}
         onSelectTab={handleSelectTab}
       />
-      <AirportsSection />
+      <AirportsSection lang={lang} />
       <RoutesSection lang={lang} />
-      <FaqSection openIndex={openFaq} onToggle={setOpenFaq} />
+      <FaqSection lang={lang} openIndex={openFaq} onToggle={setOpenFaq} />
       <CoordinationSection lang={lang} />
       <ClosingCtaSection lang={lang} />
     </main>
