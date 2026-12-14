@@ -9,7 +9,7 @@ import {
   localeBase,
 } from "@/app/[lang]/dictionaries";
 import { generateSeoMetadata } from "@/lib/seo";
-import { SKETCH_SERVICES, HUB_FAQS } from "./_components/services-sketch";
+import { SKETCH_SERVICES } from "./_components/services-sketch";
 import ServicesDirectory from "./_components/ServicesDirectory";
 import FAQSection from "@/components/services/sections/faq-section";
 import type { PageSection } from "@/components/services/sections/section-types";
@@ -27,34 +27,11 @@ export async function generateMetadata({
     description: dict.services.metadata.description,
     path: "/services",
     lang,
-    keywords: "ground transportation services, chauffeur and VIP, airport transfers, corporate transportation, event transportation, bus and coach hire, tourism transportation, religious tourism, workforce transport, intercity transfers",
+    keywords: dict.services.metadata.keywords,
   });
 }
 
 const HUB_HERO_IMAGE = "/services/www.ab.limo-services-images/image1.jpg";
-
-const HUB_INTRO: string[] = [
-  "Managing executive mobility across multiple countries requires centralised command and transparent service execution. AB maintains owned infrastructure and regional offices across Riyadh, Dubai, Abu Dhabi and Doha to deliver seamless travel management.",
-  "Corporate organisations require dependable ground transportation that eliminates the variability of street hailing and unvetted suppliers. Every service category connects directly into our Riyadh dispatch centre, providing travel coordinators with round the clock operational supervision.",
-];
-
-const HUB_FAQ_SECTION: PageSection = {
-  id: "services-hub-faq",
-  type: "faq",
-  variant: "default",
-  order: 0,
-  enabled: true,
-  content: {
-    eyebrow: "Knowledge Base",
-    heading: "Frequently asked questions",
-    description:
-      "Operational answers on cross border coordination, duty of care, flight tracking, event scale, coach hire and regional billing.",
-    items: HUB_FAQS,
-  },
-  items: [],
-  settings: { variant: "default" },
-  appearance: { theme: "darker", padding: "lg", border: true, textAlign: "center" },
-};
 
 export default async function ServicesPage({
   params,
@@ -63,6 +40,26 @@ export default async function ServicesPage({
 }) {
   const { lang } = await params;
   const base = localeBase(lang);
+  const locale: Locale = hasLocale(lang) ? lang : defaultLocale;
+  const dict = await getDictionary(locale);
+  const hub = dict.services.servicesHub;
+
+  const hubFaqSection: PageSection = {
+    id: "services-hub-faq",
+    type: "faq",
+    variant: "default",
+    order: 0,
+    enabled: true,
+    content: {
+      eyebrow: hub.faq.eyebrow,
+      heading: hub.faq.heading,
+      description: hub.faq.description,
+      items: hub.faq.items,
+    },
+    items: [],
+    settings: { variant: "default" },
+    appearance: { theme: "darker", padding: "lg", border: true, textAlign: "center" },
+  };
 
   return (
     <main className="min-h-screen bg-[#292a30] text-white">
@@ -84,28 +81,20 @@ export default async function ServicesPage({
           <div className="inline-flex items-center gap-2 py-1.5 px-4 rounded-full bg-abBlue/10 border border-abBlue/30 self-start">
             <span className="w-2 h-2 rounded-full bg-abBlue animate-pulse"></span>
             <span className="text-abBlue text-xs font-bold tracking-widest uppercase">
-              Our services
+              {hub.hero.badge}
             </span>
           </div>
 
           <h1 className="mt-4 text-3xl md:text-5xl font-bold tracking-tight max-w-4xl text-white">
-            Nine ways we deliver ground transportation services across the Gulf
+            {hub.hero.title}
           </h1>
 
           <div className="mt-7 max-w-2xl flex flex-col gap-4 text-lg text-gray-300 leading-relaxed">
-            <p className="m-0">
-              AB coordinates managed ground transportation services across Saudi
-              Arabia, the UAE and Qatar for corporate teams, official delegations
-              and major international events. Central dispatch supervisors monitor
-              every vehicle movement from the Riyadh operations centre.
-            </p>
-            <p className="m-0">
-              Direct fleet oversight, regional protocol standards and route
-              scheduling determine whether regional passenger movements run
-              punctually across complex itineraries. Operational consistency across
-              metropolitan centres allows business travellers to move between
-              appointments without administrative friction.
-            </p>
+            {hub.hero.paragraphs.map((p, i) => (
+              <p key={i} className="m-0">
+                {p}
+              </p>
+            ))}
           </div>
 
           <div className="mt-8 flex flex-wrap gap-3.5">
@@ -113,17 +102,17 @@ export default async function ServicesPage({
               href={`${base}/contact`}
               className="inline-flex items-center min-h-[52px] px-7 bg-abBlue hover:bg-abServiceBlue text-white text-sm font-semibold rounded-full transition-colors shadow-lg shadow-abBlue/20"
             >
-              Request a proposal
+              {hub.hero.primaryCta}
             </Link>
             <Link
               href={`${base}/fleet`}
               className="inline-flex items-center min-h-[52px] px-7 border border-white/50 hover:bg-white/10 text-white text-sm font-semibold rounded-full transition-colors"
             >
-              View the fleet
+              {hub.hero.secondaryCta}
             </Link>
           </div>
 
-          <div className="mt-auto pt-12 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-9 gap-4">
+          <div className="mt-auto pt-12 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
             {SKETCH_SERVICES.map((s, i) => (
               <a
                 key={s.id}
@@ -134,7 +123,7 @@ export default async function ServicesPage({
                   {String(i + 1).padStart(2, "0")}
                 </span>
                 <span className="text-sm leading-snug text-white">
-                  {s.tabName ?? s.name}
+                  {hub.sections[i].name}
                 </span>
               </a>
             ))}
@@ -142,49 +131,58 @@ export default async function ServicesPage({
         </div>
       </section>
 
-      {/* Intro */}
+      {/* Directory introduction */}
       <section className="max-w-7xl mx-auto px-8 pt-16 pb-4">
-        <h2 className="text-3xl md:text-4xl font-bold tracking-tight max-w-3xl">
-          Managed ground transportation services across the Gulf
+        <p className="m-0 text-xs font-bold tracking-[0.22em] uppercase text-abBlue">
+          {hub.directory.eyebrow}
+        </p>
+        <h2 className="mt-3 text-3xl md:text-4xl font-bold tracking-tight max-w-3xl">
+          {hub.directory.title}
         </h2>
-        <div className="mt-7 grid md:grid-cols-2 gap-x-14 gap-y-5 max-w-5xl">
-          {HUB_INTRO.map((p, i) => (
-            <p key={i} className="m-0 text-[17px] leading-relaxed text-gray-300">
-              {p}
-            </p>
-          ))}
+        <p className="mt-6 max-w-3xl text-[17px] leading-relaxed text-gray-300">
+          {hub.directory.description}
+        </p>
+        <div className="mt-7 flex flex-wrap gap-3.5">
+          <Link
+            href={`${base}/contact`}
+            className="inline-flex items-center min-h-[52px] px-7 bg-abBlue hover:bg-abServiceBlue text-white text-sm font-semibold rounded-full transition-colors shadow-lg shadow-abBlue/20"
+          >
+            {hub.directory.primaryCta}
+          </Link>
+          <Link
+            href={`${base}/fleet`}
+            className="inline-flex items-center min-h-[52px] px-7 border border-white/50 hover:bg-white/10 text-white text-sm font-semibold rounded-full transition-colors"
+          >
+            {hub.directory.secondaryCta}
+          </Link>
         </div>
       </section>
 
       {/* Services with sticky list */}
       <div className="h-[72px]" />
-      <ServicesDirectory lang={lang} />
+      <ServicesDirectory lang={lang} hub={hub} />
 
       {/* Frequently asked questions */}
-      <FAQSection section={HUB_FAQ_SECTION} />
+      <FAQSection section={hubFaqSection} />
 
       {/* Closing call to action */}
       <section className="bg-abBlack border-t border-gray-800">
         <div className="max-w-7xl mx-auto px-8 py-20 flex flex-wrap items-end justify-between gap-8">
           <div className="flex-1 basis-[420px] min-w-0">
-            <h2 className="text-3xl md:text-4xl font-bold">
-              Not sure which service fits?
+            <p className="m-0 text-xs font-bold tracking-[0.22em] uppercase text-abBlue">
+              {hub.cta.eyebrow}
+            </p>
+            <h2 className="mt-3 text-3xl md:text-4xl font-bold">
+              {hub.cta.heading}
             </h2>
-            <p className="mt-4 text-gray-400">
-              For tailored ground transportation services across Saudi Arabia, the
-              UAE and Qatar, contact our dispatch team at{" "}
+            <p className="mt-4 text-gray-400">{hub.cta.description}</p>
+            <p className="mt-3 text-gray-400">
               <a
                 href="mailto:hello@ab.limo"
                 className="text-white underline underline-offset-4 hover:text-abBlue transition-colors"
               >
                 hello@ab.limo
               </a>
-              .
-            </p>
-            <p className="mt-3 text-gray-400">
-              Request a transport proposal — submit your travel schedule or event
-              itinerary to receive a managed transport plan from our operations
-              team.
             </p>
             <a
               href="tel:+966581118720"
@@ -197,7 +195,7 @@ export default async function ServicesPage({
             href={`${base}/contact`}
             className="inline-flex items-center min-h-[52px] px-8 rounded-full border border-white text-sm font-semibold text-white hover:bg-white hover:text-abBlack transition-colors"
           >
-            Request a proposal
+            {hub.cta.button}
           </Link>
         </div>
       </section>
