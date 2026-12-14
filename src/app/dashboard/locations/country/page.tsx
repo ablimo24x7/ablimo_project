@@ -155,9 +155,11 @@ export default function CountriesPage() {
                         <span className="inline-flex items-center gap-1"><Plane className="h-4 w-4" />{c.airportCount}</span>
                       </TableCell>
                       <TableCell className="text-right">
-                        <div className="flex gap-1 justify-end">
-                          <Button variant="ghost" size="sm" asChild title="Cities">
-                            <Link href={`/dashboard/locations/${c._id}/city`}><Building2 className="h-4 w-4" /></Link>
+                        <div className="flex gap-1.5 justify-end">
+                          <Button variant="outline" size="sm" asChild title="Manage Cities">
+                            <Link href={`/dashboard/locations/${c._id}/city`}>
+                              <Building2 className="mr-1.5 h-3.5 w-3.5" /> Cities
+                            </Link>
                           </Button>
                           <Button variant="ghost" size="sm" asChild title="Edit country">
                             <Link href={`/dashboard/locations/${c._id}`}><Pencil className="h-4 w-4" /></Link>

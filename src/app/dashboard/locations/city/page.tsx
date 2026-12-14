@@ -111,7 +111,12 @@ export default function CitiesPage() {
                   filteredCities.map((c) => (
                     <TableRow key={`${c.countrySlug}/${c.slug}`}>
                       <TableCell>
-                        <div className="font-medium">{c.name}</div>
+                        <Link
+                          href={`/dashboard/locations/${c.countryId}/city?city=${encodeURIComponent(c.slug)}`}
+                          className="font-medium hover:underline"
+                        >
+                          {c.name}
+                        </Link>
                         <div className="text-xs text-muted-foreground">/{c.slug}</div>
                       </TableCell>
                       <TableCell>
@@ -139,9 +144,9 @@ export default function CitiesPage() {
                               <ExternalLink className="h-4 w-4" />
                             </Link>
                           </Button>
-                          <Button variant="ghost" size="sm" asChild title="Manage cities of this country">
-                            <Link href={`/dashboard/locations/${c.countryId}/city`}>
-                              <Pencil className="h-4 w-4" />
+                          <Button variant="outline" size="sm" asChild title={`Edit ${c.name}`}>
+                            <Link href={`/dashboard/locations/${c.countryId}/city?city=${encodeURIComponent(c.slug)}`}>
+                              <Pencil className="mr-1.5 h-3.5 w-3.5" /> Edit
                             </Link>
                           </Button>
                         </div>

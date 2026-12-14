@@ -1,14 +1,15 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Select,
   SelectContent,
@@ -17,7 +18,20 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
-import { Plus, Trash2, ChevronDown, ChevronUp } from "lucide-react";
+import {
+  Plus,
+  Trash2,
+  ChevronDown,
+  ChevronUp,
+  ExternalLink,
+  Plane,
+  MessageSquare,
+  FileText,
+  LayoutTemplate,
+  Route,
+  ArrowLeft,
+  Save,
+} from "lucide-react";
 import { toSlug } from "@/lib/slug";
 import { TranslateButton } from "./TranslateButton";
 import { LocationTemplateEditorCard } from "./location-template-editor-card";
@@ -30,12 +44,33 @@ import {
 
 const AIRPORT_TYPES = ["international", "domestic", "regional"] as const;
 
+type CityStep = "details" | "airports" | "faqs" | "template";
+
 function blankAirport(): AirportRecord {
-  return { slug: "", name: "", nameAr: "", iata: "", aliases: [], type: "international", status: "published" };
+  return {
+    slug: "",
+    name: "",
+    nameAr: "",
+    iata: "",
+    aliases: [],
+    type: "international",
+    status: "published",
+  };
 }
 
 function blankCity(): CityRecord {
-  return { slug: "", name: "", nameAr: "", description: "", descriptionAr: "", aliases: [], status: "published", airports: [], faqs: [], faqsAr: [] };
+  return {
+    slug: "",
+    name: "",
+    nameAr: "",
+    description: "",
+    descriptionAr: "",
+    aliases: [],
+    status: "published",
+    airports: [],
+    faqs: [],
+    faqsAr: [],
+  };
 }
 
 interface LocationCitiesEditorProps {
@@ -44,11 +79,22 @@ interface LocationCitiesEditorProps {
 
 export function LocationCitiesEditor({ initialData }: LocationCitiesEditorProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const countryId = initialData._id;
 
   const [cities, setCities] = React.useState<CityRecord[]>(initialData.cities ?? []);
-  const [expandedCity, setExpandedCity] = React.useState<number | null>(null);
+  const initialCitySlug = searchParams.get("city");
+  const initialIndex = React.useMemo(() => {
+    if (!initialCitySlug) return 0;
+    const idx = (initialData.cities ?? []).findIndex((c) => c.slug === initialCitySlug);
+    return idx >= 0 ? idx : 0;
+  }, [initialCitySlug, initialData.cities]);
+
+  const [activeTab, setActiveTab] = React.useState<number | "route-template">(
+    (initialData.cities ?? []).length > 0 ? initialIndex : "route-template"
+  );
+  const [cityStep, setCityStep] = React.useState<CityStep>("details");
 
   const mutation = useMutation({
     mutationFn: async (payload: CityRecord[]) => {
@@ -78,11 +124,24 @@ export function LocationCitiesEditor({ initialData }: LocationCitiesEditorProps)
   const addCity = () => {
     const nextIndex = cities.length;
     setCities((prev) => [...prev, blankCity()]);
-    setExpandedCity(nextIndex);
+    setActiveTab(nextIndex);
+    setCityStep("details");
   };
 
   const removeCity = (index: number) => {
-    setCities((prev) => prev.filter((_, i) => i !== index));
+    setCities((prev) => {
+      const next = prev.filter((_, i) => i !== index);
+      if (next.length === 0) {
+        setActiveTab("route-template");
+      } else if (typeof activeTab === "number") {
+        if (activeTab === index) {
+          setActiveTab(Math.max(0, index - 1));
+        } else if (activeTab > index) {
+          setActiveTab(activeTab - 1);
+        }
+      }
+      return next;
+    });
   };
 
   const updateCity = (
@@ -242,414 +301,771 @@ export function LocationCitiesEditor({ initialData }: LocationCitiesEditorProps)
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (cities.some((c) => !c.name.trim())) {
-      toast.error("Every city needs a name");
+    const invalidNameIdx = cities.findIndex((c) => !c.name.trim());
+    if (invalidNameIdx >= 0) {
+      setActiveTab(invalidNameIdx);
+      setCityStep("details");
+      toast.error(`City #${invalidNameIdx + 1} needs a name`);
       return;
     }
-    if (cities.some((c) => !c.slug.trim())) {
-      toast.error("Every city needs a slug");
+    const invalidSlugIdx = cities.findIndex((c) => !c.slug.trim());
+    if (invalidSlugIdx >= 0) {
+      setActiveTab(invalidSlugIdx);
+      setCityStep("details");
+      toast.error(`"${cities[invalidSlugIdx].name}" needs a slug`);
       return;
     }
     mutation.mutate(cities);
   };
 
+  const activeCityIndex = typeof activeTab === "number" ? activeTab : -1;
+  const activeCity = activeCityIndex >= 0 ? cities[activeCityIndex] : undefined;
+
   return (
     <form onSubmit={handleSubmit} className="grid gap-6 px-4 lg:px-6">
-      <div className="flex items-center justify-between">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
-          <h2 className="text-lg font-semibold">
-            Cities{initialData.name ? ` — ${initialData.name}` : ""}
-          </h2>
+          <div className="flex items-center gap-2">
+            <h1 className="text-xl font-semibold tracking-tight">
+              Manage Cities{initialData.name ? ` — ${initialData.name}` : ""}
+            </h1>
+            <Badge variant="outline">{cities.length} {cities.length === 1 ? "city" : "cities"}</Badge>
+          </div>
           <p className="text-sm text-muted-foreground">
-            Cities, airports, FAQs and page templates of this country.
+            Select a city tab below to edit its details, airports, FAQs, and page sections.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="outline" onClick={() => router.back()}>
-            Back
+            <ArrowLeft className="mr-1.5 h-4 w-4" /> Back
+          </Button>
+          <Button type="button" variant="outline" asChild>
+            <Link href={`/dashboard/locations/${countryId}`}>Country Settings</Link>
           </Button>
           <Button type="submit" disabled={mutation.isPending}>
-            {mutation.isPending ? "Saving..." : "Save Cities"}
+            <Save className="mr-1.5 h-4 w-4" />
+            {mutation.isPending ? "Saving..." : "Save All Cities"}
           </Button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-6">
-          <Card>
-            <CardHeader className="flex-row items-center justify-between">
-              <CardTitle>Cities</CardTitle>
-              <Button type="button" size="sm" onClick={addCity}>
-                <Plus className="mr-1 h-4 w-4" /> Add City
-              </Button>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {cities.length === 0 && (
-                <p className="text-sm text-muted-foreground">
-                  No cities yet. Add the main cities you serve in this country.
-                </p>
-              )}
+      {/* City Tabs Strip */}
+      <Card>
+        <CardContent className="p-3">
+          <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Country Cities">
+            {cities.map((city, idx) => {
+              const isSelected = activeTab === idx;
+              return (
+                <button
+                  key={`${city._id ?? "new"}-${idx}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  onClick={() => setActiveTab(idx)}
+                  className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors border ${
+                    isSelected
+                      ? "bg-primary text-primary-foreground border-primary shadow-sm"
+                      : "bg-background text-muted-foreground border-border hover:bg-muted hover:text-foreground"
+                  }`}
+                >
+                  <span>{city.name || `Unnamed City ${idx + 1}`}</span>
+                  {city.airports.length > 0 && (
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+                        isSelected
+                          ? "bg-primary-foreground/20 text-primary-foreground"
+                          : "bg-muted text-muted-foreground"
+                      }`}
+                    >
+                      {city.airports.length}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
 
-              {cities.map((city, cityIndex) => {
-                const isOpen = expandedCity === cityIndex;
-                return (
-                  <div key={`${city._id ?? "new"}-${cityIndex}`} className="rounded-lg border">
-                    <div className="flex items-center gap-2 p-3">
+            <Button type="button" size="sm" variant="outline" onClick={addCity} className="ml-1">
+              <Plus className="mr-1 h-4 w-4" /> Add City
+            </Button>
+
+            <div className="flex-1" />
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "route-template"}
+              onClick={() => setActiveTab("route-template")}
+              className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors border ${
+                activeTab === "route-template"
+                  ? "bg-primary text-primary-foreground border-primary shadow-sm"
+                  : "bg-background text-muted-foreground border-border hover:bg-muted hover:text-foreground"
+              }`}
+            >
+              <Route className="h-4 w-4" />
+              <span>Shared Route Template</span>
+            </button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Main Content */}
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        <div className="lg:col-span-3 space-y-6">
+          {activeTab === "route-template" ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>Shared Route Page Template</CardTitle>
+                <CardDescription>
+                  Sections that render every city-to-city route page of {initialData.name || "this country"}.
+                  One template serves every language — Arabic pages show it translated automatically on the frontend.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {initialData.slug ? (
+                  <LocationTemplateEditorCard
+                    pageType="route"
+                    refKey={initialData.slug}
+                    scope="route"
+                    title="Route Page Template"
+                    description="Shared by every city-to-city route page of this country"
+                  />
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    The shared route template is stored against the country&apos;s slug and appears here once the country exists.
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          ) : activeCity ? (
+            <div className="space-y-6">
+              {/* Selected City Header & Step Switcher */}
+              <Card>
+                <CardHeader className="pb-4">
+                  <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                      <div className="flex items-center gap-2.5">
+                        <CardTitle className="text-xl">
+                          {activeCity.name || "Unnamed City"}
+                        </CardTitle>
+                        {activeCity.nameAr && (
+                          <span className="text-sm text-muted-foreground" dir="rtl">
+                            ({activeCity.nameAr})
+                          </span>
+                        )}
+                        <Badge variant={activeCity.status === "published" ? "outline" : "secondary"} className="capitalize">
+                          {activeCity.status || "published"}
+                        </Badge>
+                      </div>
+                      <CardDescription className="mt-1">
+                        URL: /locations/{initialData.slug}/{activeCity.slug || "..."}
+                      </CardDescription>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {initialData.slug && activeCity.slug && (
+                        <Button type="button" variant="outline" size="sm" asChild>
+                          <Link
+                            href={`/locations/${initialData.slug}/${activeCity.slug}`}
+                            target="_blank"
+                          >
+                            <ExternalLink className="mr-1.5 h-3.5 w-3.5" /> View Live
+                          </Link>
+                        </Button>
+                      )}
                       <Button
                         type="button"
                         variant="ghost"
                         size="sm"
-                        className="h-7 w-7 p-0"
-                        onClick={() => setExpandedCity(isOpen ? null : cityIndex)}
+                        className="text-destructive hover:text-destructive"
+                        onClick={() => removeCity(activeCityIndex)}
                       >
-                        {isOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-                      </Button>
-                      <div className="flex-1">
-                        <div className="font-medium">
-                          {city.name || <span className="text-muted-foreground">Unnamed city</span>}
-                        </div>
-                        <div className="text-xs text-muted-foreground">
-                          /{city.slug}
-                          {city.airports.length > 0 && ` · ${city.airports.length} airport${city.airports.length === 1 ? "" : "s"}`}
-                        </div>
-                      </div>
-                      <Button type="button" variant="ghost" size="sm" onClick={() => removeCity(cityIndex)}>
-                        <Trash2 className="h-4 w-4 text-destructive" />
+                        <Trash2 className="mr-1.5 h-4 w-4" /> Remove City
                       </Button>
                     </div>
+                  </div>
 
-                    {isOpen && (
-                      <div className="space-y-4 border-t p-4">
-                        <div className="grid sm:grid-cols-2 gap-4">
-                          <div className="space-y-2">
-                            <div className="flex items-center gap-2">
-                              <Label>City name</Label>
-                              <TranslateButton
-                                text={city.name}
-                                onTranslated={(v, dir) => dir === "ar" ? updateCity(cityIndex, "nameAr", v) : updateCity(cityIndex, "nameAr", "")}
-                              />
-                            </div>
-                            <Input
-                              value={city.name}
-                              onChange={(e) => updateCity(cityIndex, "name", e.target.value)}
-                            />
-                          </div>
-                          <div className="space-y-2">
-                            <Label>Arabic Name</Label>
-                            <Input
-                              value={city.nameAr}
-                              onChange={(e) => updateCity(cityIndex, "nameAr", e.target.value)}
-                              dir="rtl"
-                              placeholder="الاسم بالعربية"
-                            />
-                          </div>
-                          <div className="space-y-2">
-                            <Label>Slug</Label>
-                            <Input
-                              value={city.slug}
-                              onChange={(e) => updateCity(cityIndex, "slug", toSlug(e.target.value))}
-                            />
-                          </div>
-                        </div>
+                  {/* Stepper Navigation for the Selected City */}
+                  <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2 pt-4 border-t">
+                    <StepButton
+                      step="1"
+                      label="Basic Info & SEO"
+                      icon={<FileText className="h-4 w-4" />}
+                      active={cityStep === "details"}
+                      onClick={() => setCityStep("details")}
+                    />
+                    <StepButton
+                      step="2"
+                      label={`Airports (${activeCity.airports.length})`}
+                      icon={<Plane className="h-4 w-4" />}
+                      active={cityStep === "airports"}
+                      onClick={() => setCityStep("airports")}
+                    />
+                    <StepButton
+                      step="3"
+                      label={`FAQs (${activeCity.faqs.length})`}
+                      icon={<MessageSquare className="h-4 w-4" />}
+                      active={cityStep === "faqs"}
+                      onClick={() => setCityStep("faqs")}
+                    />
+                    <StepButton
+                      step="4"
+                      label="Page Template"
+                      icon={<LayoutTemplate className="h-4 w-4" />}
+                      active={cityStep === "template"}
+                      onClick={() => setCityStep("template")}
+                    />
+                  </div>
+                </CardHeader>
+
+                <CardContent className="space-y-6">
+                  {/* STEP 1: DETAILS */}
+                  {cityStep === "details" && (
+                    <div className="space-y-5">
+                      <div className="grid sm:grid-cols-2 gap-4">
                         <div className="space-y-2">
                           <div className="flex items-center gap-2">
-                            <Label>Description</Label>
+                            <Label>City Name (English)</Label>
                             <TranslateButton
-                              text={city.description}
-                              onTranslated={(v, dir) => dir === "ar" ? updateCity(cityIndex, "descriptionAr", v) : updateCity(cityIndex, "descriptionAr", "")}
+                              text={activeCity.name}
+                              onTranslated={(v, dir) =>
+                                dir === "ar"
+                                  ? updateCity(activeCityIndex, "nameAr", v)
+                                  : updateCity(activeCityIndex, "nameAr", "")
+                              }
                             />
                           </div>
-                          <Textarea
-                            rows={2}
-                            value={city.description}
-                            onChange={(e) => updateCity(cityIndex, "description", e.target.value)}
-                            placeholder="City description"
+                          <Input
+                            value={activeCity.name}
+                            onChange={(e) => updateCity(activeCityIndex, "name", e.target.value)}
+                            placeholder="e.g. Riyadh"
                           />
                         </div>
                         <div className="space-y-2">
-                          <Label>Arabic Description</Label>
-                          <Textarea
-                            rows={2}
-                            value={city.descriptionAr}
-                            onChange={(e) => updateCity(cityIndex, "descriptionAr", e.target.value)}
+                          <Label>Arabic Name</Label>
+                          <Input
+                            value={activeCity.nameAr}
+                            onChange={(e) => updateCity(activeCityIndex, "nameAr", e.target.value)}
                             dir="rtl"
-                            placeholder="الوصف بالعربية"
+                            placeholder="الاسم بالعربية"
                           />
                         </div>
+                        <div className="space-y-2">
+                          <Label>URL Slug</Label>
+                          <Input
+                            value={activeCity.slug}
+                            onChange={(e) => updateCity(activeCityIndex, "slug", toSlug(e.target.value))}
+                            placeholder="riyadh"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Status</Label>
+                          <Select
+                            value={activeCity.status || "published"}
+                            onValueChange={(v) => v && updateCity(activeCityIndex, "status", v)}
+                          >
+                            <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="published">Published</SelectItem>
+                              <SelectItem value="draft">Draft</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
                         <div className="flex items-center gap-2">
-                          <div className="flex-1 space-y-2">
-                            <Label>Aliases (comma-separated)</Label>
-                            <Input
-                              value={(city.aliases ?? []).join(", ")}
-                              placeholder="e.g. Madinah, Madina"
-                              onChange={(e) => updateCityAliases(cityIndex, e.target.value)}
-                            />
-                          </div>
-                          <AvailabilityBadge
-                            type="city"
-                            slug={city.slug}
-                            aliases={city.aliases ?? []}
-                            countryCode={initialData.code}
-                            exclude={countryId}
+                          <Label>Description (English)</Label>
+                          <TranslateButton
+                            text={activeCity.description}
+                            onTranslated={(v, dir) =>
+                              dir === "ar"
+                                ? updateCity(activeCityIndex, "descriptionAr", v)
+                                : updateCity(activeCityIndex, "descriptionAr", "")
+                            }
                           />
                         </div>
+                        <Textarea
+                          rows={3}
+                          value={activeCity.description}
+                          onChange={(e) => updateCity(activeCityIndex, "description", e.target.value)}
+                          placeholder="City overview and service description"
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label>Arabic Description</Label>
+                        <Textarea
+                          rows={3}
+                          value={activeCity.descriptionAr}
+                          onChange={(e) => updateCity(activeCityIndex, "descriptionAr", e.target.value)}
+                          dir="rtl"
+                          placeholder="الوصف بالعربية"
+                        />
+                      </div>
+
+                      <div className="flex flex-wrap items-end gap-3">
+                        <div className="flex-1 min-w-[240px] space-y-2">
+                          <Label>Aliases (comma-separated)</Label>
+                          <Input
+                            value={(activeCity.aliases ?? []).join(", ")}
+                            placeholder="e.g. Madinah, Madina"
+                            onChange={(e) => updateCityAliases(activeCityIndex, e.target.value)}
+                          />
+                        </div>
+                        <AvailabilityBadge
+                          type="city"
+                          slug={activeCity.slug}
+                          aliases={activeCity.aliases ?? []}
+                          countryCode={initialData.code}
+                          exclude={countryId}
+                        />
+                      </div>
+
+                      <div className="flex justify-end pt-2">
+                        <Button type="button" variant="outline" onClick={() => setCityStep("airports")}>
+                          Next: Airports ({activeCity.airports.length}) →
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* STEP 2: AIRPORTS */}
+                  {cityStep === "airports" && (
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <h3 className="text-sm font-semibold">Airports Serving {activeCity.name || "This City"}</h3>
+                          <p className="text-xs text-muted-foreground">
+                            Add commercial or private aviation terminals with IATA codes.
+                          </p>
+                        </div>
+                        <Button type="button" size="sm" onClick={() => addAirport(activeCityIndex)}>
+                          <Plus className="mr-1 h-4 w-4" /> Add Airport
+                        </Button>
+                      </div>
+
+                      {activeCity.airports.length === 0 && (
+                        <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+                          No airports added for {activeCity.name || "this city"}. Click &ldquo;Add Airport&rdquo; if applicable.
+                        </div>
+                      )}
+
+                      <div className="space-y-3">
+                        {activeCity.airports.map((airport, airportIndex) => (
+                          <div
+                            key={`${airport._id ?? "new"}-${airportIndex}`}
+                            className="rounded-lg border bg-muted/30 p-4"
+                          >
+                            <div className="grid gap-4 sm:grid-cols-2">
+                              <div className="space-y-2">
+                                <Label>Airport Name</Label>
+                                <Input
+                                  value={airport.name}
+                                  onChange={(e) =>
+                                    updateAirport(activeCityIndex, airportIndex, "name", e.target.value)
+                                  }
+                                  placeholder="e.g. King Khalid International Airport"
+                                />
+                              </div>
+                              <div className="space-y-2">
+                                <Label>IATA Code</Label>
+                                <Input
+                                  className="uppercase"
+                                  placeholder="RUH"
+                                  maxLength={3}
+                                  value={airport.iata}
+                                  onChange={(e) =>
+                                    updateAirport(
+                                      activeCityIndex,
+                                      airportIndex,
+                                      "iata",
+                                      e.target.value.toUpperCase()
+                                    )
+                                  }
+                                />
+                              </div>
+                              <div className="space-y-2">
+                                <Label>Slug</Label>
+                                <Input
+                                  value={airport.slug}
+                                  onChange={(e) =>
+                                    updateAirport(
+                                      activeCityIndex,
+                                      airportIndex,
+                                      "slug",
+                                      toSlug(e.target.value)
+                                    )
+                                  }
+                                />
+                              </div>
+                              <div className="space-y-2">
+                                <Label>Type</Label>
+                                <Select
+                                  value={airport.type}
+                                  onValueChange={(v) =>
+                                    v && updateAirport(activeCityIndex, airportIndex, "type", v)
+                                  }
+                                >
+                                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                                  <SelectContent>
+                                    {AIRPORT_TYPES.map((t) => (
+                                      <SelectItem key={t} value={t} className="capitalize">
+                                        {t}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                              <div className="flex items-center gap-2 sm:col-span-2">
+                                <div className="flex-1 space-y-2">
+                                  <Label>Aliases (comma-separated)</Label>
+                                  <Input
+                                    value={(airport.aliases ?? []).join(", ")}
+                                    placeholder="e.g. Doha Intl, Old Doha Airport"
+                                    onChange={(e) =>
+                                      updateAirportAliases(activeCityIndex, airportIndex, e.target.value)
+                                    }
+                                  />
+                                </div>
+                                <AvailabilityBadge
+                                  type="airport"
+                                  slug={airport.slug}
+                                  aliases={airport.aliases ?? []}
+                                  countryCode={initialData.code}
+                                  citySlug={activeCity.slug || toSlug(activeCity.name)}
+                                  exclude={countryId}
+                                />
+                              </div>
+                            </div>
+                            <div className="mt-3 flex items-center justify-end">
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => removeAirport(activeCityIndex, airportIndex)}
+                              >
+                                <Trash2 className="mr-1 h-4 w-4 text-destructive" /> Remove Airport
+                              </Button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="flex justify-between pt-2">
+                        <Button type="button" variant="outline" onClick={() => setCityStep("details")}>
+                          ← Back: Basic Info
+                        </Button>
+                        <Button type="button" variant="outline" onClick={() => setCityStep("faqs")}>
+                          Next: FAQs ({activeCity.faqs.length}) →
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* STEP 3: FAQS */}
+                  {cityStep === "faqs" && (
+                    <div className="space-y-6">
+                      {/* English FAQs */}
+                      <div className="space-y-3">
                         <div className="flex items-center justify-between">
-                          <Label>Airports</Label>
-                          <Button type="button" size="sm" variant="outline" onClick={() => addAirport(cityIndex)}>
-                            <Plus className="mr-1 h-4 w-4" /> Add Airport
+                          <div>
+                            <h3 className="text-sm font-semibold">English FAQs</h3>
+                            <p className="text-xs text-muted-foreground">
+                              Use the translate button on any question or answer to populate Arabic FAQs.
+                            </p>
+                          </div>
+                          <Button type="button" size="sm" variant="outline" onClick={() => addCityFaq(activeCityIndex)}>
+                            <Plus className="mr-1 h-4 w-4" /> Add English FAQ
                           </Button>
                         </div>
 
-                        {city.airports.length === 0 && (
-                          <p className="text-sm text-muted-foreground">
-                            No airports for {city.name || "this city"}. Optional.
-                          </p>
+                        {activeCity.faqs.length === 0 && (
+                          <div className="rounded-lg border border-dashed p-5 text-center text-sm text-muted-foreground">
+                            No English FAQs yet for {activeCity.name || "this city"}.
+                          </div>
                         )}
 
-                        <div className="space-y-3">
-                          {city.airports.map((airport, airportIndex) => (
-                            <div key={`${airport._id ?? "new"}-${airportIndex}`} className="rounded-lg bg-muted/50 p-3">
-                              <div className="grid gap-4 sm:grid-cols-2">
-                                <div className="space-y-2">
-                                  <Label>Airport name</Label>
-                                  <Input
-                                    value={airport.name}
-                                    onChange={(e) => updateAirport(cityIndex, airportIndex, "name", e.target.value)}
-                                  />
-                                </div>
-                                <div className="space-y-2">
-                                  <Label>IATA</Label>
-                                  <Input
-                                    className="uppercase"
-                                    placeholder="DXB"
-                                    maxLength={3}
-                                    value={airport.iata}
-                                    onChange={(e) => updateAirport(cityIndex, airportIndex, "iata", e.target.value.toUpperCase())}
-                                  />
-                                </div>
-                                <div className="space-y-2">
-                                  <Label>Slug</Label>
-                                  <Input
-                                    value={airport.slug}
-                                    onChange={(e) => updateAirport(cityIndex, airportIndex, "slug", toSlug(e.target.value))}
-                                  />
-                                </div>
-                                <div className="space-y-2">
-                                  <Label>Type</Label>
-                                  <Select
-                                    value={airport.type}
-                                    onValueChange={(v) => v && updateAirport(cityIndex, airportIndex, "type", v)}
-                                  >
-                                    <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-                                    <SelectContent>
-                                      {AIRPORT_TYPES.map((t) => (
-                                        <SelectItem key={t} value={t} className="capitalize">{t}</SelectItem>
-                                      ))}
-                                    </SelectContent>
-                                  </Select>
-                                </div>
-                                <div className="flex items-center gap-2 sm:col-span-2">
-                                  <div className="flex-1 space-y-2">
-                                    <Label>Aliases (comma-separated)</Label>
-                                    <Input
-                                      value={(airport.aliases ?? []).join(", ")}
-                                      placeholder="e.g. Doha Intl, Old Doha Airport"
-                                      onChange={(e) => updateAirportAliases(cityIndex, airportIndex, e.target.value)}
-                                    />
-                                  </div>
-                                  <AvailabilityBadge
-                                    type="airport"
-                                    slug={airport.slug}
-                                    aliases={airport.aliases ?? []}
-                                    countryCode={initialData.code}
-                                    citySlug={city.slug || toSlug(city.name)}
-                                    exclude={countryId}
-                                  />
-                                </div>
-                              </div>
-                              <div className="mt-3 flex items-center justify-end">
-                                <Button type="button" size="sm" variant="ghost" onClick={() => removeAirport(cityIndex, airportIndex)}>
-                                  <Trash2 className="mr-1 h-4 w-4 text-destructive" /> Remove
+                        {activeCity.faqs.map((faq, faqIndex) => (
+                          <div key={faqIndex} className="rounded-lg border bg-muted/30 p-4 space-y-3">
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs font-medium text-muted-foreground">
+                                FAQ {faqIndex + 1}
+                              </span>
+                              <div className="flex items-center gap-1">
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-7 w-7 p-0"
+                                  onClick={() => moveCityFaq(activeCityIndex, faqIndex, -1)}
+                                  disabled={faqIndex === 0}
+                                >
+                                  <ChevronUp className="h-3 w-3" />
                                 </Button>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-
-                        <div className="space-y-3 pt-2">
-                          <div className="flex items-center justify-between">
-                            <Label>City FAQs</Label>
-                            <Button type="button" size="sm" variant="outline" onClick={() => addCityFaq(cityIndex)}>
-                              <Plus className="mr-1 h-4 w-4" /> Add FAQ
-                            </Button>
-                          </div>
-                          {city.faqs.length === 0 && (
-                            <p className="text-sm text-muted-foreground">
-                              No FAQs yet for {city.name || "this city"}.
-                            </p>
-                          )}
-                          {city.faqs.map((faq, faqIndex) => (
-                            <div key={faqIndex} className="rounded-lg bg-muted/50 p-3 space-y-3">
-                              <div className="flex items-center justify-between">
-                                <span className="text-xs font-medium text-muted-foreground">FAQ {faqIndex + 1}</span>
-                                <div className="flex items-center gap-1">
-                                  <Button type="button" variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => moveCityFaq(cityIndex, faqIndex, -1)} disabled={faqIndex === 0}>
-                                    <ChevronUp className="h-3 w-3" />
-                                  </Button>
-                                  <Button type="button" variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => moveCityFaq(cityIndex, faqIndex, 1)} disabled={faqIndex === city.faqs.length - 1}>
-                                    <ChevronDown className="h-3 w-3" />
-                                  </Button>
-                                  <Button type="button" variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => removeCityFaq(cityIndex, faqIndex)}>
-                                    <Trash2 className="h-3 w-3 text-destructive" />
-                                  </Button>
-                                </div>
-                              </div>
-                              <div className="flex items-center gap-2">
-                                <Input
-                                  placeholder="Question"
-                                  value={faq.q}
-                                  onChange={(e) => updateCityFaq(cityIndex, faqIndex, "q", e.target.value)}
-                                />
-                                <TranslateButton
-                                  text={faq.q}
-                                  onTranslated={(v, dir) => dir === "ar" ? updateCityFaqAr(cityIndex, faqIndex, "q", v) : updateCityFaqAr(cityIndex, faqIndex, "q", "")}
-                                />
-                              </div>
-                              <div className="flex items-start gap-2">
-                                <Textarea
-                                  rows={3}
-                                  placeholder="Answer"
-                                  value={faq.a}
-                                  onChange={(e) => updateCityFaq(cityIndex, faqIndex, "a", e.target.value)}
-                                  className="flex-1"
-                                />
-                                <TranslateButton
-                                  text={faq.a}
-                                  onTranslated={(v, dir) => dir === "ar" ? updateCityFaqAr(cityIndex, faqIndex, "a", v) : updateCityFaqAr(cityIndex, faqIndex, "a", "")}
-                                  className="mt-2"
-                                />
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-
-                        <div className="space-y-3 pt-2">
-                          <div className="flex items-center justify-between">
-                            <Label>City FAQs (Arabic)</Label>
-                            <Button type="button" size="sm" variant="outline" onClick={() => addCityFaqAr(cityIndex)}>
-                              <Plus className="mr-1 h-4 w-4" /> Add FAQ
-                            </Button>
-                          </div>
-                          {city.faqsAr.length === 0 && (
-                            <p className="text-sm text-muted-foreground">
-                              No Arabic FAQs yet.
-                            </p>
-                          )}
-                          {city.faqsAr.map((faq, faqIndex) => (
-                            <div key={faqIndex} className="rounded-lg bg-muted/50 p-3 space-y-3" dir="rtl">
-                              <div className="flex items-center justify-between">
-                                <span className="text-xs font-medium text-muted-foreground">FAQ {faqIndex + 1}</span>
-                                <Button type="button" variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => removeCityFaqAr(cityIndex, faqIndex)}>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-7 w-7 p-0"
+                                  onClick={() => moveCityFaq(activeCityIndex, faqIndex, 1)}
+                                  disabled={faqIndex === activeCity.faqs.length - 1}
+                                >
+                                  <ChevronDown className="h-3 w-3" />
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-7 w-7 p-0"
+                                  onClick={() => removeCityFaq(activeCityIndex, faqIndex)}
+                                >
                                   <Trash2 className="h-3 w-3 text-destructive" />
                                 </Button>
                               </div>
+                            </div>
+                            <div className="flex items-center gap-2">
                               <Input
-                                placeholder="السؤال"
+                                placeholder="Question"
                                 value={faq.q}
-                                onChange={(e) => updateCityFaqAr(cityIndex, faqIndex, "q", e.target.value)}
+                                onChange={(e) =>
+                                  updateCityFaq(activeCityIndex, faqIndex, "q", e.target.value)
+                                }
                               />
-                              <Textarea
-                                rows={3}
-                                placeholder="الإجابة"
-                                value={faq.a}
-                                onChange={(e) => updateCityFaqAr(cityIndex, faqIndex, "a", e.target.value)}
+                              <TranslateButton
+                                text={faq.q}
+                                onTranslated={(v, dir) =>
+                                  dir === "ar"
+                                    ? updateCityFaqAr(activeCityIndex, faqIndex, "q", v)
+                                    : updateCityFaqAr(activeCityIndex, faqIndex, "q", "")
+                                }
                               />
                             </div>
-                          ))}
+                            <div className="flex items-start gap-2">
+                              <Textarea
+                                rows={3}
+                                placeholder="Answer"
+                                value={faq.a}
+                                onChange={(e) =>
+                                  updateCityFaq(activeCityIndex, faqIndex, "a", e.target.value)
+                                }
+                                className="flex-1"
+                              />
+                              <TranslateButton
+                                text={faq.a}
+                                onTranslated={(v, dir) =>
+                                  dir === "ar"
+                                    ? updateCityFaqAr(activeCityIndex, faqIndex, "a", v)
+                                    : updateCityFaqAr(activeCityIndex, faqIndex, "a", "")
+                                }
+                                className="mt-2"
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* Arabic FAQs */}
+                      <div className="space-y-3 pt-4 border-t">
+                        <div className="flex items-center justify-between">
+                          <h3 className="text-sm font-semibold">Arabic FAQs (الأسئلة الشائعة)</h3>
+                          <Button type="button" size="sm" variant="outline" onClick={() => addCityFaqAr(activeCityIndex)}>
+                            <Plus className="mr-1 h-4 w-4" /> Add Arabic FAQ
+                          </Button>
                         </div>
 
-                        {/* City page template */}
-                        {city._id && city.slug && initialData.slug && (
-                          <div className="pt-4">
-                            <LocationTemplateEditorCard
-                              pageType="city"
-                              refKey={`${initialData.slug}/${city.slug}`}
-                              scope="city"
-                              title="City Page Template"
-                              description={`Sections rendered on the ${city.name || city.slug} page`}
-                              faqContextItems={city.faqs}
-                            />
+                        {activeCity.faqsAr.length === 0 && (
+                          <div className="rounded-lg border border-dashed p-5 text-center text-sm text-muted-foreground">
+                            No Arabic FAQs yet.
                           </div>
                         )}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </CardContent>
-          </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Page Templates</CardTitle>
-              <p className="text-sm text-muted-foreground">
-                Sections that render every city-to-city route page of this
-                country. One template serves every language — Arabic pages
-                show it translated automatically on the frontend.
-              </p>
-            </CardHeader>
-            <CardContent>
-              {initialData.slug ? (
-                <LocationTemplateEditorCard
-                  pageType="route"
-                  refKey={initialData.slug}
-                  scope="route"
-                  title="Route Page Template"
-                  description="Shared by every city-to-city route page of this country"
-                />
-              ) : (
+                        {activeCity.faqsAr.map((faq, faqIndex) => (
+                          <div key={faqIndex} className="rounded-lg border bg-muted/30 p-4 space-y-3" dir="rtl">
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs font-medium text-muted-foreground">
+                                سؤال {faqIndex + 1}
+                              </span>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="h-7 w-7 p-0"
+                                onClick={() => removeCityFaqAr(activeCityIndex, faqIndex)}
+                              >
+                                <Trash2 className="h-3 w-3 text-destructive" />
+                              </Button>
+                            </div>
+                            <Input
+                              placeholder="السؤال"
+                              value={faq.q}
+                              onChange={(e) =>
+                                updateCityFaqAr(activeCityIndex, faqIndex, "q", e.target.value)
+                              }
+                            />
+                            <Textarea
+                              rows={3}
+                              placeholder="الإجابة"
+                              value={faq.a}
+                              onChange={(e) =>
+                                updateCityFaqAr(activeCityIndex, faqIndex, "a", e.target.value)
+                              }
+                            />
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="flex justify-between pt-2">
+                        <Button type="button" variant="outline" onClick={() => setCityStep("airports")}>
+                          ← Back: Airports
+                        </Button>
+                        <Button type="button" variant="outline" onClick={() => setCityStep("template")}>
+                          Next: Page Template →
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* STEP 4: CITY PAGE TEMPLATE */}
+                  {cityStep === "template" && (
+                    <div className="space-y-4">
+                      {activeCity._id && activeCity.slug && initialData.slug ? (
+                        <LocationTemplateEditorCard
+                          pageType="city"
+                          refKey={`${initialData.slug}/${activeCity.slug}`}
+                          scope="city"
+                          title="City Page Template"
+                          description={`Sections rendered on the ${activeCity.name || activeCity.slug} page`}
+                          faqContextItems={activeCity.faqs}
+                        />
+                      ) : (
+                        <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+                          Save this city first using &ldquo;Save All Cities&rdquo; above to configure its custom page template sections.
+                        </div>
+                      )}
+
+                      <div className="flex justify-start pt-2">
+                        <Button type="button" variant="outline" onClick={() => setCityStep("faqs")}>
+                          ← Back: FAQs
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          ) : (
+            <Card>
+              <CardContent className="py-12 text-center space-y-3">
                 <p className="text-sm text-muted-foreground">
-                  The shared route template is stored against the country&apos;s
-                  slug and appears here once the country exists.
+                  No cities added yet for {initialData.name || "this country"}.
                 </p>
-              )}
-            </CardContent>
-          </Card>
+                <Button type="button" onClick={addCity}>
+                  <Plus className="mr-1.5 h-4 w-4" /> Add Your First City
+                </Button>
+              </CardContent>
+            </Card>
+          )}
         </div>
 
+        {/* Right Summary Sidebar */}
         <aside className="space-y-6">
           <Card>
-            <CardHeader><CardTitle>Summary</CardTitle></CardHeader>
-            <CardContent className="space-y-2 text-sm text-muted-foreground">
+            <CardHeader>
+              <CardTitle className="text-base">Network Summary</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2.5 text-sm text-muted-foreground">
               <div className="flex justify-between">
-                <span>Cities</span>
+                <span>Total Cities</span>
                 <span className="font-medium text-foreground">{cities.length}</span>
               </div>
               <div className="flex justify-between">
-                <span>Airports</span>
+                <span>Total Airports</span>
                 <span className="font-medium text-foreground">
                   {cities.reduce((n, c) => n + c.airports.length, 0)}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span>FAQs</span>
+                <span>Total FAQs</span>
                 <span className="font-medium text-foreground">
                   {cities.reduce((n, c) => n + c.faqs.length, 0)}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span>Country</span>
-                <span className="font-medium text-foreground break-all text-right">/{initialData.slug}</span>
+                <span>Country Slug</span>
+                <span className="font-medium text-foreground break-all text-right">
+                  /{initialData.slug}
+                </span>
               </div>
-              <Button asChild variant="outline" className="w-full">
-                <Link href={`/dashboard/locations/${countryId}`}>
-                  Country Settings
-                </Link>
-              </Button>
+              <div className="pt-2">
+                <Button asChild variant="outline" className="w-full">
+                  <Link href={`/dashboard/locations/${countryId}`}>Country Settings</Link>
+                </Button>
+              </div>
             </CardContent>
           </Card>
+
+          {activeCity && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Editing Guide</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2 text-xs text-muted-foreground leading-relaxed">
+                <p>
+                  <strong className="text-foreground">1. Basic Info:</strong> Set English/Arabic city names, URL slug, and descriptions.
+                </p>
+                <p>
+                  <strong className="text-foreground">2. Airports:</strong> Add IATA codes and terminal details.
+                </p>
+                <p>
+                  <strong className="text-foreground">3. FAQs:</strong> Manage bilingual Q&amp;As for this city.
+                </p>
+                <p>
+                  <strong className="text-foreground">4. Page Template:</strong> Customize the page sections rendered on the live site.
+                </p>
+                <p className="pt-1 text-foreground font-medium">
+                  Remember to click &ldquo;Save All Cities&rdquo; when finished.
+                </p>
+              </CardContent>
+            </Card>
+          )}
         </aside>
       </div>
     </form>
+  );
+}
+
+function StepButton({
+  step,
+  label,
+  icon,
+  active,
+  onClick,
+}: {
+  step: string;
+  label: string;
+  icon: React.ReactNode;
+  active: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-left text-xs sm:text-sm font-medium transition-colors ${
+        active
+          ? "border-primary bg-primary/10 text-foreground"
+          : "border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
+      }`}
+    >
+      <span
+        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
+          active ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
+        }`}
+      >
+        {step}
+      </span>
+      <span className="shrink-0">{icon}</span>
+      <span className="truncate">{label}</span>
+    </button>
   );
 }

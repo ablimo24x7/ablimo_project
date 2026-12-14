@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "next/navigation";
 import { LocationCitiesEditor } from "@/components/admin/location-cities-editor";
@@ -21,6 +22,7 @@ export default function CountryCitiesPage() {
     return (
       <div className="p-6 space-y-4">
         <Skeleton className="h-8 w-48" />
+        <Skeleton className="h-14 w-full" />
         <Skeleton className="h-64 w-full" />
       </div>
     );
@@ -30,5 +32,16 @@ export default function CountryCitiesPage() {
     return <div className="p-6 text-destructive">Failed to load cities.</div>;
   }
 
-  return <LocationCitiesEditor initialData={data} />;
+  return (
+    <Suspense
+      fallback={
+        <div className="p-6 space-y-4">
+          <Skeleton className="h-8 w-48" />
+          <Skeleton className="h-64 w-full" />
+        </div>
+      }
+    >
+      <LocationCitiesEditor initialData={data} />
+    </Suspense>
+  );
 }
