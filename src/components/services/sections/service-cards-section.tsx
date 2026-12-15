@@ -84,7 +84,7 @@ export default function ServiceCardsSection({ section, context }: ServiceCardsSe
     columns === "4" ? "md:grid-cols-2 lg:grid-cols-4" :
     "md:grid-cols-2 lg:grid-cols-3";
 
-  const textAlignClass = textAlign === "center" ? "text-center" : textAlign === "left" ? "text-left" : "text-right";
+  const textAlignClass = textAlign === "center" ? "text-center" : textAlign === "left" ? "text-start" : "text-end";
 
   return (
     <section id="services" className={`${PADDING_CLASSES[padding as keyof typeof PADDING_CLASSES] || "py-24"} ${bgClass} relative z-20 ${border ? "border-t border-gray-800" : ""}`}>
@@ -161,7 +161,7 @@ export default function ServiceCardsSection({ section, context }: ServiceCardsSe
                             >
                               {action.label}
                               {action.style === "accent" && (
-                                <svg className="w-3 h-3 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg className="w-3 h-3 ms-1 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                                 </svg>
                               )}
@@ -203,7 +203,7 @@ export default function ServiceCardsSection({ section, context }: ServiceCardsSe
                           >
                             {action.label}
                             {action.style === "accent" && (
-                              <svg className="w-3 h-3 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <svg className="w-3 h-3 ms-1 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                               </svg>
                             )}

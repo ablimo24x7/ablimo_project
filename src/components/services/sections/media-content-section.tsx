@@ -55,7 +55,7 @@ export default function MediaContentSection({ section, context }: MediaContentSe
     appearance.theme === "light" ? "bg-white text-gray-900" :
     "bg-abDarkGray text-white";
 
-  const textAlignClass = textAlign === "center" ? "text-center" : textAlign === "right" ? "text-right" : "text-left";
+  const textAlignClass = textAlign === "center" ? "text-center" : textAlign === "right" ? "text-end" : "text-start";
 
   const featureList = items.length > 0 && (
     <ul
@@ -79,7 +79,7 @@ export default function MediaContentSection({ section, context }: MediaContentSe
           <div className={`flex-shrink-0 h-8 w-8 rounded bg-gray-900 border border-gray-700 flex items-center justify-center ${horizontalFeatures ? "" : "mt-1"}`}>
             {getIcon(item.icon, "w-4 h-4 text-abServiceBlue")}
           </div>
-          <div className={horizontalFeatures ? "mt-3" : "ml-4"}>
+          <div className={horizontalFeatures ? "mt-3" : "ms-4"}>
             <h4 className="text-lg font-bold text-gray-100">{item.heading}</h4>
             {item.description && (
               <p className="text-sm text-gray-400 mt-1 leading-relaxed">{item.description}</p>
@@ -102,7 +102,7 @@ export default function MediaContentSection({ section, context }: MediaContentSe
               className="inline-flex items-center bg-abServiceBlue hover:bg-sky-700 text-white px-6 py-3 rounded text-sm font-semibold transition-all shadow-lg shadow-abServiceBlue/20"
             >
               {action.label}
-              {iconEl && <span className="ml-2">{iconEl}</span>}
+              {iconEl && <span className="ms-2">{iconEl}</span>}
             </Link>
           );
         }
@@ -114,7 +114,7 @@ export default function MediaContentSection({ section, context }: MediaContentSe
               className="inline-flex items-center bg-transparent border border-abServiceBlue text-abServiceBlue hover:bg-abServiceBlue hover:text-white px-6 py-3 rounded text-sm font-semibold transition-all"
             >
               {action.label}
-              {iconEl && <span className="ml-2">{iconEl}</span>}
+              {iconEl && <span className="ms-2">{iconEl}</span>}
             </Link>
           );
         }
@@ -125,7 +125,7 @@ export default function MediaContentSection({ section, context }: MediaContentSe
             className="inline-flex items-center bg-gray-800 hover:bg-gray-700 border border-gray-600 text-white px-6 py-3 rounded text-sm font-semibold transition-all"
           >
             {action.label}
-            {iconEl && <span className="ml-2">{iconEl}</span>}
+            {iconEl && <span className="ms-2">{iconEl}</span>}
           </Link>
         );
       })}

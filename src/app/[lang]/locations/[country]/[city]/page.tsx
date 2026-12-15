@@ -22,19 +22,26 @@ export async function generateMetadata({
   const res = await getCityForRequest(countryParam, cityParam);
   if (!res) return {};
 
+  const isAr = lang.startsWith("ar");
   const cityName = stripConfirmText(
-    lang === "ar" && res.city.nameAr ? res.city.nameAr : res.city.name
+    isAr && res.city.nameAr ? res.city.nameAr : res.city.name
   );
   const countryName = stripConfirmText(
-    lang === "ar" && res.country.nameAr ? res.country.nameAr : res.country.name
+    isAr && res.country.nameAr ? res.country.nameAr : res.country.name
   );
   const description = stripConfirmText(
-    lang === "ar" && res.city.descriptionAr ? res.city.descriptionAr : res.city.description || ""
+    isAr && res.city.descriptionAr ? res.city.descriptionAr : res.city.description || ""
   );
 
   return generateSeoMetadata({
-    title: `Premium Chauffeur Service in ${cityName}, ${countryName} | AB`,
-    description: description || `AB provides luxury chauffeur-driven transportation in ${cityName}, ${countryName}. Airport transfers, corporate travel, and event logistics with premium vehicles.`,
+    title: isAr
+      ? `خدمات السائق الخاص في ${cityName}، ${countryName} | AB`
+      : `Premium Chauffeur Service in ${cityName}, ${countryName} | AB`,
+    description:
+      description ||
+      (isAr
+        ? `توفّر AB خدمات النقل الفاخر بسائق خاص في ${cityName}، ${countryName}. التنقل من وإلى المطارات، وسفر الشركات، ولوجستيات الفعاليات بمركبات فاخرة.`
+        : `AB provides luxury chauffeur-driven transportation in ${cityName}, ${countryName}. Airport transfers, corporate travel, and event logistics with premium vehicles.`),
     path: `/locations/${countryParam}/${cityParam}`,
     lang,
     keywords: `AB ${cityName}, chauffeur service ${cityName}, luxury transportation ${cityName}, airport transfer ${cityName}, ${cityName} limousine, ${countryName} executive travel`,

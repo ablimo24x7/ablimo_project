@@ -21,12 +21,19 @@ export async function generateMetadata({
   const country = await getCountryForRequest(countryParam);
   if (!country) return {};
 
-  const name = lang === "ar" && country.nameAr ? country.nameAr : country.name;
-  const description = lang === "ar" && country.descriptionAr ? country.descriptionAr : country.description;
+  const isAr = lang.startsWith("ar");
+  const name = isAr && country.nameAr ? country.nameAr : country.name;
+  const description = isAr && country.descriptionAr ? country.descriptionAr : country.description;
 
   return generateSeoMetadata({
-    title: `Premium Chauffeur Service in ${name} | AB`,
-    description: description || `AB provides luxury chauffeur-driven transportation in ${name}. Airport transfers, corporate travel, and event logistics with premium vehicles and professional drivers.`,
+    title: isAr
+      ? `خدمات السائق الخاص في ${name} | AB`
+      : `Premium Chauffeur Service in ${name} | AB`,
+    description:
+      description ||
+      (isAr
+        ? `توفّر AB خدمات النقل الفاخر بسائق خاص في ${name}. التنقل من وإلى المطارات، وسفر الشركات، ولوجستيات الفعاليات بمركبات فاخرة وسائقين محترفين.`
+        : `AB provides luxury chauffeur-driven transportation in ${name}. Airport transfers, corporate travel, and event logistics with premium vehicles and professional drivers.`),
     path: `/locations/${countryParam}`,
     lang,
     keywords: `AB ${name}, chauffeur service ${name}, luxury transportation ${name}, airport transfer ${name}, ${name} limousine, executive travel ${name}`,

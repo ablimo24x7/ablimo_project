@@ -27,7 +27,7 @@ export default function CTABannerSection({ section }: CTABannerSectionProps) {
   const border = appearance.border === "true" || appearance.border === true;
   const textAlign = (appearance.textAlign as string) || "center";
 
-  const textAlignClass = textAlign === "center" ? "text-center" : textAlign === "left" ? "text-left" : "text-right";
+  const textAlignClass = textAlign === "center" ? "text-center" : textAlign === "left" ? "text-start" : "text-end";
 
   return (
     <section className={`${PADDING_CLASSES[padding as keyof typeof PADDING_CLASSES] || "py-24"} ${bgClass} ${border ? "border-t border-gray-800" : ""}`}>
@@ -47,7 +47,7 @@ export default function CTABannerSection({ section }: CTABannerSectionProps) {
         {actions.length > 0 && (
           <div className={`flex flex-wrap gap-4 ${textAlign === "center" ? "justify-center" : ""} ${textAlign === "right" ? "justify-end" : ""}`}>
             {actions.map((action, i) => {
-              const iconEl = action.icon ? getIcon(action.icon, "w-4 h-4 mr-2") : null;
+              const iconEl = action.icon ? getIcon(action.icon, "w-4 h-4 me-2") : null;
               const isRight = action.iconPosition === "right";
               if (action.style === "primary") {
                 return (
@@ -58,7 +58,7 @@ export default function CTABannerSection({ section }: CTABannerSectionProps) {
                   >
                     {!isRight && iconEl}
                     {action.label}
-                    {isRight && iconEl && <span className="ml-2">{iconEl}</span>}
+                    {isRight && iconEl && <span className="ms-2">{iconEl}</span>}
                   </Link>
                 );
               }
@@ -71,7 +71,7 @@ export default function CTABannerSection({ section }: CTABannerSectionProps) {
                   >
                     {!isRight && iconEl}
                     {action.label}
-                    {isRight && iconEl && <span className="ml-2">{iconEl}</span>}
+                    {isRight && iconEl && <span className="ms-2">{iconEl}</span>}
                   </Link>
                 );
               }
@@ -82,7 +82,7 @@ export default function CTABannerSection({ section }: CTABannerSectionProps) {
                   className="inline-flex items-center justify-center bg-gray-800 hover:bg-gray-700 border border-gray-600 text-white px-6 py-3 rounded text-sm font-semibold transition-all"
                 >
                   {action.label}
-                  {iconEl && <span className="ml-2">{iconEl}</span>}
+                  {iconEl && <span className="ms-2">{iconEl}</span>}
                 </Link>
               );
             })}

@@ -65,7 +65,7 @@ export default function FAQSection({ section, context }: FAQSectionProps) {
   const border = appearance.border === "true" || appearance.border === true;
   const textAlign = (appearance.textAlign as string) || "center";
 
-  const textAlignClass = textAlign === "center" ? "text-center" : textAlign === "left" ? "text-left" : "text-right";
+  const textAlignClass = textAlign === "center" ? "text-center" : textAlign === "left" ? "text-start" : "text-end";
 
   return (
     <section id="faq" className={`${PADDING_CLASSES[padding as keyof typeof PADDING_CLASSES] || "py-24"} ${bgClass} ${border ? "border-t border-gray-800" : ""}`}>
@@ -118,7 +118,7 @@ export default function FAQSection({ section, context }: FAQSectionProps) {
         {/* CTA Bar */}
         {actions.length > 0 && (
           <div className="mt-12 p-8 bg-gray-900 border border-gray-800 rounded-xl text-center flex flex-col md:flex-row items-center justify-between gap-6">
-            <div className="text-left">
+            <div className="text-start">
               <h5 className="text-white font-bold text-lg">Still have questions?</h5>
               <p className="text-gray-400 text-sm mt-1">Our enterprise support team is available 24/7/365.</p>
             </div>
@@ -140,7 +140,7 @@ export default function FAQSection({ section, context }: FAQSectionProps) {
                     }`}
                   >
                     {label}
-                    {iconEl && <span className="ml-2">{iconEl}</span>}
+                    {iconEl && <span className="ms-2">{iconEl}</span>}
                   </Link>
                 );
               })}
@@ -160,9 +160,9 @@ function FaqItem({ question, answer }: { question: string; answer: string }) {
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="w-full text-left flex items-center justify-between cursor-pointer"
+        className="w-full text-start flex items-center justify-between cursor-pointer"
       >
-        <h4 className="text-lg font-bold text-white pr-4">{question}</h4>
+        <h4 className="text-lg font-bold text-white pe-4">{question}</h4>
         <svg
           className={`w-5 h-5 text-abServiceBlue flex-shrink-0 transition-transform duration-300 ${
             open ? "rotate-180" : ""

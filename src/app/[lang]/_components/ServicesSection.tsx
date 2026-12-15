@@ -27,7 +27,7 @@ export default function ServicesSection({ dict, lang = "en" }: { dict: Dictionar
           return (
             <div
               key={service.title}
-              className="flex flex-col lg:flex-row gap-4 lg:gap-6 items-center lg:items-start text-center lg:text-left group"
+              className="flex flex-col lg:flex-row gap-4 lg:gap-6 items-center lg:items-start text-center lg:text-start group"
             >
               <Link
                 href={href}
@@ -44,7 +44,7 @@ export default function ServicesSection({ dict, lang = "en" }: { dict: Dictionar
               <div className="flex flex-col gap-2 min-w-0">
                 <Link href={href}>
                   <h3 className="text-white font-bold text-xl flex items-center justify-center lg:justify-start gap-2 cursor-pointer hover:text-abBlue transition-colors lg:whitespace-nowrap">
-                    {service.title} &rarr;
+                    {service.title} <span className="inline-block rtl:rotate-180">&rarr;</span>
                   </h3>
                 </Link>
                 <p className="text-gray-400 text-sm leading-relaxed">
